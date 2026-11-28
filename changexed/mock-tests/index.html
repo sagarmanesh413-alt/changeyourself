@@ -320,6 +320,19 @@
       @media (prefers-color-scheme: dark) { .chip.paper { background: var(--navy); } }
       .q-num { font-weight: 800; font-size: 1.02rem; margin-right: auto; }
       .q-stem { font-size: 1.06rem; line-height: 1.6; white-space: pre-wrap; margin-bottom: 18px; }
+      /* Matching-question layout (2026-11-28): "Match the following"
+         stems arrive as one dense paragraph; the parser splits them
+         into intro + two lists + codes line, rendered here as a proper
+         two-column table with real row spacing. Falls back to the plain
+         paragraph above whenever a stem cannot be parsed cleanly. */
+      .match-intro { margin: 0 0 14px; white-space: pre-wrap; }
+      .match-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 0 0 14px; white-space: normal; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .match-table th { text-align: left; font-size: 0.92rem; padding: 10px 14px; background: var(--purple-soft); color: var(--ink); border-bottom: 1px solid var(--line); }
+      .match-table td { vertical-align: top; padding: 12px 14px; line-height: 1.55; border-bottom: 1px solid var(--line); overflow-wrap: break-word; }
+      .match-table tr:last-child td { border-bottom: none; }
+      .match-table td + td { border-left: 1px solid var(--line); }
+      .match-table .m-label { display: inline-block; font-weight: 800; color: var(--purple); margin-right: 6px; }
+      .match-trailer { margin: 0; color: var(--ink-soft); font-size: 0.95rem; white-space: pre-wrap; }
       .opts { display: flex; flex-direction: column; gap: 10px; }
       .opt {
         display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
@@ -1502,6 +1515,246 @@ void main(){
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
       }
+      /* ---------- Matching-question layout (2026-11-28) ----------
+         "Match the following" stems arrive from the bank as one dense
+         paragraph, e.g. "Set - I Set - II (H1) (H2) a. X i. Y b. ..."
+         or "List I: (a) X, (b) Y. List II: (i) ..., (ii) ... Codes:".
+         parseMatchingStem() splits such a stem into intro, two lists
+         and a trailing codes line, so the exam can show the two lists
+         side by side with real spacing. It handles English and Hindi
+         stems the same way (the Hindi bank uses the same Latin markers
+         and the words सूची / मिलान / कूट). Anything it cannot parse
+         cleanly returns null and the stem renders as the plain
+         paragraph it is today — never break or hide a question.
+         Shapes it parses: newline lists (List I:\n(a)...), inline
+         sequential lists (List I: (a)... List II: (i)...), interleaved
+         Set/List dense PYQs (a. X i. Y b. ...), and bare two-run stems
+         ((a)...; (i)...). Shapes it deliberately leaves alone: the
+         (I)/(A) interleaved PYQ (e.g. psych Q146), where the flat
+         text bleeds one item's tail into the next, so no split is
+         trustworthy — and any stem without a Match trigger (Assertion/
+         Reason, "which statements are correct?", codes-only). */
+      var MATCH_ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+      /* Dotted markers ("a.", "iv.", "1.") need a real boundary: the
+         letter must be preceded by a start / space / separator (so the
+         "d." ending "discussed." is not a marker) and followed by a
+         space plus item text. */
+      function dottedOK(s, pos, len) {
+        var before = pos === 0 ? '' : s.charAt(pos - 1);
+        if (before && !/[\s,;:(\[]/.test(before)) return false;
+        return /^\s+\S/.test(s.slice(pos + len));
+      }
+      function matchMarkerAt(s, pos, parenOnly) {
+        var rest = s.slice(pos), m, c;
+        m = rest.match(/^\(([a-fA-F])\)/);
+        if (m) { c = m[1]; return { kind: c >= 'a' ? 'a' : 'A', val: c >= 'a' ? c.charCodeAt(0) - 96 : c.charCodeAt(0) - 64, len: m[0].length, label: m[0] }; }
+        m = rest.match(/^\((iv|iii|ii|i|v|vi)\)/);
+        if (m) return { kind: 'i', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^\((IV|III|II|I|V|VI)\)/);
+        if (m) return { kind: 'I', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^\(([1-6])\)/);
+        if (m) return { kind: '1', val: +m[1], len: m[0].length, label: m[0] };
+        if (parenOnly) return null;
+        m = rest.match(/^([a-fA-F])\./);
+        if (m && dottedOK(s, pos, m[0].length)) { c = m[1]; return { kind: c >= 'a' ? 'a' : 'A', val: c >= 'a' ? c.charCodeAt(0) - 96 : c.charCodeAt(0) - 64, len: m[0].length, label: m[0] }; }
+        m = rest.match(/^(iv|iii|ii|i|v|vi)\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: 'i', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^(IV|III|II|I|V|VI)\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: 'I', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^([1-6])\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: '1', val: +m[1], len: m[0].length, label: m[0] };
+        return null;
+      }
+      function scanMarkers(s, parenOnly) {
+        var out = [], i = 0, mk, after;
+        while (i < s.length) {
+          mk = matchMarkerAt(s, i, parenOnly);
+          if (mk) {
+            /* Dotted markers only: skip initials ("A. W. Phillips",
+               "B. R. Ambedkar") — a dotted marker followed by a single
+               capital letter + period is a person's initial, not an item. */
+            if (!parenOnly && (mk.kind === 'a' || mk.kind === 'A' || mk.kind === 'i' || mk.kind === 'I')) {
+              after = s.slice(i + mk.len);
+              if (/^\s[A-Z]\./.test(after)) { i += mk.len; continue; }
+            }
+            /* Dotted roman markers only: skip a label's own numeral
+               ("Match List I with List II. ..." — the "II." ends the
+               intro sentence; it is the label, not a List II item). */
+            if (!parenOnly && (mk.kind === 'i' || mk.kind === 'I') &&
+                /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*$/.test(s.slice(0, i))) { i += mk.len; continue; }
+            out.push({ kind: mk.kind, val: mk.val, pos: i, len: mk.len, label: mk.label });
+            i += mk.len;
+          } else i++;
+        }
+        return out;
+      }
+      function topLevelParens(s) {
+        var out = [], depth = 0, start = -1, i, ch;
+        for (i = 0; i < s.length; i++) {
+          ch = s.charAt(i);
+          if (ch === '(') { if (depth === 0) start = i; depth++; }
+          else if (ch === ')') { depth--; if (depth === 0 && start >= 0) { out.push(s.slice(start + 1, i).trim()); start = -1; } if (depth < 0) depth = 0; }
+        }
+        return out;
+      }
+      function isBareMarker(t) {
+        return /^\s*\(?[a-dA-D0-9]+\)?\s*$/.test(t) || /^\s*(iv|iii|ii|i|v|vi|IV|III|II|I|V|VI)\s*$/.test(t);
+      }
+      /* True when the text between a label and the first item marker
+         holds nothing but the other list's label, header parens and
+         punctuation — i.e. the label starts the list block rather than
+         sitting inside the intro sentence. */
+      function cleanGap(s, from, to) {
+        var gap = s.slice(from, to);
+        gap = gap.replace(/(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\b/g, ' ');
+        var out = '', depth = 0, i, ch;
+        for (i = 0; i < gap.length; i++) {
+          ch = gap.charAt(i);
+          if (ch === '(') depth++;
+          else if (ch === ')') { if (depth > 0) depth--; }
+          else if (depth === 0) out += ch;
+        }
+        return out.replace(/[\s:;,.()\-–—]+/g, '') === '';
+      }
+      function tryParseMatching(s, parenOnly) {
+        var markers = scanMarkers(s, parenOnly);
+        if (markers.length < 4) return null;
+        var k1 = markers[0].kind, k2 = null, n1 = 0, n2 = 0, interleaved = false, i, mk;
+        for (i = 0; i < markers.length; i++) {
+          mk = markers[i];
+          if (mk.kind === k1) {
+            if (mk.val !== n1 + 1) return null;
+            n1++;
+            if (k2 !== null) interleaved = true;
+          } else {
+            if (k2 === null) k2 = mk.kind;
+            if (mk.kind !== k2) return null;
+            if (mk.val !== n2 + 1) return null;
+            n2++;
+          }
+        }
+        if (k2 === null || n1 < 2 || n1 > 6 || n2 < 2 || n2 > 6) return null;
+        if (interleaved && ((k1 === 'I' && k2 === 'A') || (k1 === 'A' && k2 === 'I'))) return null;
+        /* Layout shape: sequential (all of List I, then all of List II)
+           or strictly alternating pairs with an optional trailing run
+           of one list (Q1 has 3 List I items against 4 List II items —
+           counts need not match). Anything else — a marker of the
+           first list reappearing after the second list started in a
+           sequential layout — is stray text (e.g. "e.g."), not an item. */
+        if (markers.length >= 2 && markers[0].kind === markers[1].kind) {
+          if (interleaved) return null;
+        } else {
+          var expect = k1, j = 0, tailKind = null;
+          while (j < markers.length && markers[j].kind === expect) { j++; expect = expect === k1 ? k2 : k1; }
+          for (; j < markers.length; j++) {
+            if (tailKind === null) tailKind = markers[j].kind;
+            else if (markers[j].kind !== tailKind) return null;
+          }
+        }
+        /* (I)/(A) interleaved PYQs bleed one item's tail into the next
+           (psych Q146: "(A) Situational Poverty out"), so no split of
+           that shape is trustworthy — leave it as a plain paragraph. */
+        if (interleaved && ((k1 === 'I' && k2 === 'A') || (k1 === 'A' && k2 === 'I'))) return null;
+        var firstPos = markers[0].pos;
+        /* Intro = everything before the block's List I label (the last
+           "List I" / "Set - I" / "सूची I" before the first marker whose
+           gap to that marker holds only the other label, header parens
+           and punctuation — a label inside the intro sentence, e.g.
+           "Match List I with List II: A. ...", does not qualify). If
+           the stem has no such label, everything before the marker. */
+        var labRe = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\b/g, lab, labs = [];
+        while ((lab = labRe.exec(s)) !== null && lab.index < firstPos) labs.push(lab);
+        var blockLabel = -1;
+        for (var li = labs.length - 1; li >= 0; li--) {
+          if (labs[li][2] !== 'I') continue;
+          if (cleanGap(s, labs[li].index + labs[li][0].length, firstPos)) { blockLabel = labs[li].index; break; }
+        }
+        var intro = (blockLabel >= 0 ? s.slice(0, blockLabel) : s.slice(0, firstPos)).replace(/\s+$/, '');
+        /* Headers: a parenthetical right after a List/Set label
+           ("List I (Ancient university)"), or the two top-level
+           parens after a "Set - I Set - II" pair; otherwise generic
+           headers in the stem's own vocabulary. */
+        var zone = s.slice(0, firstPos), h1 = null, h2 = null, hm;
+        /* Set-pair zone first: the two top-level parens after
+           "Set - I Set - II" are the headers (Q7). Only if that
+           does not apply, take a paren right after a List/Set label
+           ("List I (Ancient university)"). */
+        var zp = /Set\s*[–—-]?\s*I\s+Set\s*[–—-]?\s*II\s*/.exec(zone);
+        if (zp) {
+          var pars = topLevelParens(zone.slice(zp.index + zp[0].length));
+          if (pars.length === 2) { h1 = pars[0]; h2 = pars[1]; }
+        }
+        var reH1 = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*I\s*\(([^()]*)\)/g;
+        var reH2 = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*II\s*\(([^()]*)\)/g;
+        if (!h1) { while ((hm = reH1.exec(zone)) !== null) { if (!isBareMarker(hm[2])) h1 = hm[2].trim(); } }
+        if (!h2) { while ((hm = reH2.exec(zone)) !== null) { if (!isBareMarker(hm[2])) h2 = hm[2].trim(); } }
+        if (!h1 || !h2) {
+          var gen = /सूची/.test(s) ? ['सूची I', 'सूची II'] : (/\bSet\b/.test(s) ? ['Set - I', 'Set - II'] : ['List I', 'List II']);
+          if (!h1) h1 = gen[0];
+          if (!h2) h2 = gen[1];
+        }
+        /* Items: text from each marker to the next (or end of body). */
+        var list1 = [], list2 = [], txt, j;
+        for (j = 0; j < markers.length; j++) {
+          mk = markers[j];
+          txt = s.slice(mk.pos + mk.len, j + 1 < markers.length ? markers[j + 1].pos : s.length);
+          txt = txt.replace(/^\s+/, '').replace(/^[:;,]+\s*/, '').replace(/\s+$/, '');
+          /* A trailing "List II:" between the two runs belongs to the
+             layout, not to the last item of List I. */
+          txt = txt.replace(/(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\s*:?\s*$/, '');
+          txt = txt.replace(/\s+$/, '').replace(/[.,;]\s*$/, '').replace(/\s+$/, '');
+          if (!txt || txt.length > 220) return null;
+          if (mk.kind === k1) list1.push({ label: mk.label, text: txt });
+          else list2.push({ label: mk.label, text: txt });
+        }
+        if (!list1.length || !list2.length) return null;
+        return { intro: intro, h1: h1, h2: h2, list1: list1, list2: list2 };
+      }
+      function parseMatchingStem(text) {
+        if (!text || !(/\bMatch\b|मिलान/i.test(text))) return null;
+        var s = String(text), trailer = '', m;
+        /* Strip the trailing codes / instruction line first, so its
+           "(a) (b) (c) (d)" cannot be mistaken for list items. */
+        var ci = s.lastIndexOf('Codes');
+        if (ci > 0) {
+          var tail = s.slice(ci);
+          if (/^Codes\s*:\s*(?:\(?[a-dA-D0-9ivIV]+\)?\s*){0,6}$/.test(tail)) {
+            trailer = tail.trim(); s = s.slice(0, ci).replace(/\s+$/, '');
+          }
+        }
+        if (!trailer) {
+          m = s.match(/Choose the correct (?:answer|code)\b[^.]*\.?\s*$/i) ||
+              s.match(/Select the correct (?:answer|code)\b[^.]*\.?\s*$/i) ||
+              s.match(/नीचे दिए गए विकल्पों में से सही उत्तर चुनिए\s*:?\s*$/) ||
+              s.match(/सही कूट चुनिए\s*\.?\s*$/);
+          if (m) { trailer = m[0].trim(); s = s.slice(0, m.index).replace(/\s+$/, ''); }
+        }
+        var parsed = tryParseMatching(s, true) || tryParseMatching(s, false);
+        if (!parsed) return null;
+        parsed.trailer = trailer;
+        return parsed;
+      }
+      function matchingStemHTML(text) {
+        var p = parseMatchingStem(text);
+        if (!p) return esc(text);
+        var h = '';
+        if (p.intro) h += '<p class="match-intro">' + esc(p.intro) + '</p>';
+        h += '<table class="match-table"><thead><tr><th>' + esc(p.h1) + '</th><th>' + esc(p.h2) + '</th></tr></thead><tbody>';
+        var rows = Math.max(p.list1.length, p.list2.length);
+        for (var i = 0; i < rows; i++) {
+          var c1 = p.list1[i], c2 = p.list2[i];
+          h += '<tr><td>' + (c1 ? '<span class="m-label">' + esc(c1.label) + '</span>' + esc(c1.text) : '') + '</td>' +
+               '<td>' + (c2 ? '<span class="m-label">' + esc(c2.label) + '</span>' + esc(c2.text) : '') + '</td></tr>';
+        }
+        h += '</tbody></table>';
+        if (p.trailer) h += '<p class="match-trailer">' + esc(p.trailer) + '</p>';
+        return h;
+      }
+      function renderStem(el, text) {
+        var p = parseMatchingStem(text);
+        if (!p) { el.textContent = text; return; }
+        el.innerHTML = matchingStemHTML(text);
+      }
       function fmtClock(sec) {
         sec = Math.max(0, Math.floor(sec));
         var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
@@ -2059,7 +2312,7 @@ void main(){
         $('q-paper').textContent = q.paper === 'P1' ? 'Paper 1 · General' : 'Paper 2 · ' + SUBJECT_NAMES[exam.subject];
         $('q-unit').textContent = unitLabel(q);
         $('q-src').textContent = q.source;
-        $('q-stem').textContent = q.q;
+        renderStem($('q-stem'), q.q);
         var html = '';
         for (var k = 0; k < 4; k++) {
           html += '<button type="button" class="opt' + (exam.answers[i] === k ? ' sel' : '') + '" data-opt="' + k + '">' +
@@ -2323,7 +2576,7 @@ void main(){
             '<span class="chip">' + esc(unitLabel(q)) + '</span>' +
             '<span class="chip src">' + esc(q.source) + '</span>' +
             '<span class="chip">' + stateTxt + '</span></div>' +
-            '<div class="q-stem">' + esc(q.q) + '</div><div class="rev-opts">';
+            '<div class="q-stem">' + matchingStemHTML(q.q) + '</div><div class="rev-opts">';
           for (var k = 0; k < 4; k++) {
             var cls = 'rev-opt', tag = '';
             if (k === q.ans) { cls += ' correct'; tag = 'Correct answer'; }
