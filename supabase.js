@@ -213,10 +213,15 @@
        Returns { ok, questions } or { ok:false, signInRequired:true } /
        { ok:false, error }. The notEntitled mapping below is a defensive
        backstop — the server no longer sends it to signed-in users. */
-    getQuestionSet: function (subject, setNumber) {
+    getQuestionSet: function (subject, setNumber, lang) {
       return loadClient().then(function (c) {
         if (!c) return { ok: false, error: "no-client" };
-        return c.rpc("get_question_set", { p_subject: subject, p_set_number: setNumber })
+        /* Hindi (2026-11-28, pilot: Psychology Set 1 only): p_lang is sent
+           ONLY for 'hi', so every existing call keeps the exact 2-parameter
+           shape (the 2-arg overload is the default-'en' path). */
+        var params = { p_subject: subject, p_set_number: setNumber };
+        if (lang === "hi") params.p_lang = "hi";
+        return c.rpc("get_question_set", params)
           .then(function (r) {
             if (r.error) {
               var msg = String(r.error.message || "");
@@ -241,14 +246,19 @@
       } catch (e) {}
       return "k-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e9).toString(36);
     },
-    submitMockAttempt: function (subject, setNumber, answers, durationSeconds, clientKey) {
+    submitMockAttempt: function (subject, setNumber, answers, durationSeconds, clientKey, lang) {
       return loadClient().then(function (c) {
         if (!c) return { ok: false, error: "no-client" };
-        return c.rpc("submit_mock_attempt", {
+        /* lang localises ONLY the returned review (migration 018); grading
+           is language-free. p_lang is sent only for 'hi', so existing calls
+           keep the exact 5-parameter shape. */
+        var params = {
           p_subject: subject, p_set_number: setNumber,
           p_answers: answers, p_duration_seconds: durationSeconds,
           p_client_key: clientKey || api._clientKey()
-        }).then(function (r) {
+        };
+        if (lang === "hi") params.p_lang = "hi";
+        return c.rpc("submit_mock_attempt", params).then(function (r) {
           if (r.error) {
             var msg = String(r.error.message || r.error);
             if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
