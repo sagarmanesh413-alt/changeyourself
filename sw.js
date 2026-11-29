@@ -11,7 +11,7 @@
  * cannot break the whole install — files that cannot be fetched are
  * simply skipped.
  */
-var CACHE = 'cy-shell-v13';
+var CACHE = 'cy-shell-v14';
 var SHELL = [
   '/changexed/mock-tests/',
   '/changexed/',
