@@ -491,6 +491,22 @@ body { padding-top: 76px; }
   content: ""; position: absolute; left: 0; right: 0; top: -76px; height: 76px;
   background: var(--navy-deep);
 }
+/* Fixed-header exam (2026-11-29): the question stem used to slide under
+   the sticky exam bar when the candidate scrolled to the options, so the
+   first lines hid behind the bar and the question read as "half info"
+   (seen on Law Test 1 Q1, Hindi). The exam screen is now a full-height
+   column: the bar and paper tabs stay fixed, and only the question +
+   palette area scrolls, inside its own pane below the bar — text is
+   clipped by the pane edge, never overlapped by the bar. The site nav is
+   hidden while the exam is open (as in Focus Mode); the shield above the
+   bar is no longer needed. */
+#screen-exam.active { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+#screen-exam.active .wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-bottom: 16px; }
+#screen-exam .exam-bar { position: static; top: auto; }
+#screen-exam .exam-bar::before { display: none; }
+#screen-exam .exam-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 16px; }
+body.exam-active .nav { display: none; }
+@media (min-width: 920px) { #screen-exam .palette { top: 0; } }
 @media (max-width: 640px) { .nav { gap: 0; padding: 6px 7px; top: calc(10px + env(safe-area-inset-top, 0px)); } .nav a.nav-link { padding: 6px 9px; font-size: 13px; } .login-btn { padding: 7px 12px; font-size: 13px; } }
 /* Phones: tighter exam bar, question card and result hero so the
    exam fits small screens without crowding. */
@@ -1273,6 +1289,7 @@ void main(){
           <button type="button" class="paper-tab" id="tab-p2">Paper 2<small>Questions 51–150 · Psychology</small></button>
         </div>
 
+        <div class="exam-scroll" id="exam-scroll">
         <div class="exam-layout">
           <div>
             <button type="button" class="palette-toggle" id="palette-toggle">
@@ -1306,6 +1323,7 @@ void main(){
             </div>
             <div class="pal-grid" id="pal-grid"></div>
           </aside>
+        </div>
         </div>
       </div>
     </main>
@@ -1449,10 +1467,14 @@ void main(){
 
       /* ---------- Guarded scroll helpers ---------- */
       function safeScrollTop() {
+        var pane = document.getElementById('exam-scroll');
+        if (pane) { try { pane.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { try { pane.scrollTop = 0; } catch (e2) {} } }
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
         catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
       }
       function safeScrollTopInstant() {
+        var pane = document.getElementById('exam-scroll');
+        if (pane) { try { pane.scrollTop = 0; } catch (e) {} }
         try { window.scrollTo({ top: 0, behavior: 'instant' }); }
         catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
       }
@@ -1793,6 +1815,7 @@ void main(){
            setFocusMode is hoisted in this IIFE; the typeof guard keeps
            this safe if it ever moves scope. */
         if (name !== 'exam' && typeof setFocusMode === 'function') { try { setFocusMode(false); } catch (e) {} }
+        try { document.body.classList.toggle('exam-active', name === 'exam'); } catch (e) {}
         var screens = ['home', 'exam', 'results'];
         for (var i = 0; i < screens.length; i++) {
           $('screen-' + screens[i]).className = 'screen' + (screens[i] === name ? ' active' : '');
