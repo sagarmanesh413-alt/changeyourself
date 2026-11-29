@@ -219,6 +219,16 @@
         border-radius: 9px; padding: 8px 14px; font-weight: 700; min-height: 2.5rem; cursor: pointer;
       }
       .focus-btn[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); }
+      /* Language choice (2026-11-28, pilot: Psychology Set 1 only). A
+         segmented English / हिंदी control — on the set card and in the
+         exam bar. The pressed option is solid purple; the other is
+         transparent. Shown only on sets that actually have Hindi. */
+      .lang-toggle { display: inline-flex; border: 1px solid rgba(255,255,255,0.35); border-radius: 9px; overflow: hidden; }
+      .lang-toggle button { background: transparent; color: #fff; border: 0; padding: 8px 12px; font-weight: 700; min-height: 2.5rem; cursor: pointer; }
+      .lang-toggle button.on { background: var(--purple); }
+      .lang-pick { display: flex; gap: 8px; margin-top: 8px; }
+      .lang-pick button { flex: 1; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-weight: 700; min-height: 2.5rem; cursor: pointer; }
+      .lang-pick button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
       /* Offline mode (2026-11-25): amber pill in the exam bar while a test
          is running from a downloaded package; download buttons on set
          cards; the downloaded-tests section on the home screen. */
@@ -310,6 +320,19 @@
       @media (prefers-color-scheme: dark) { .chip.paper { background: var(--navy); } }
       .q-num { font-weight: 800; font-size: 1.02rem; margin-right: auto; }
       .q-stem { font-size: 1.06rem; line-height: 1.6; white-space: pre-wrap; margin-bottom: 18px; }
+      /* Matching-question layout (2026-11-28): "Match the following"
+         stems arrive as one dense paragraph; the parser splits them
+         into intro + two lists + codes line, rendered here as a proper
+         two-column table with real row spacing. Falls back to the plain
+         paragraph above whenever a stem cannot be parsed cleanly. */
+      .match-intro { margin: 0 0 14px; white-space: pre-wrap; }
+      .match-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 0 0 14px; white-space: normal; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .match-table th { text-align: left; font-size: 0.92rem; padding: 10px 14px; background: var(--purple-soft); color: var(--ink); border-bottom: 1px solid var(--line); }
+      .match-table td { vertical-align: top; padding: 12px 14px; line-height: 1.55; border-bottom: 1px solid var(--line); overflow-wrap: break-word; }
+      .match-table tr:last-child td { border-bottom: none; }
+      .match-table td + td { border-left: 1px solid var(--line); }
+      .match-table .m-label { display: inline-block; font-weight: 800; color: var(--purple); margin-right: 6px; }
+      .match-trailer { margin: 0; color: var(--ink-soft); font-size: 0.95rem; white-space: pre-wrap; }
       .opts { display: flex; flex-direction: column; gap: 10px; }
       .opt {
         display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
@@ -577,6 +600,11 @@ body { padding-top: 76px; }
      could not see it). Dark text + dark border on light. */
   html[data-theme="light"] .focus-btn { color: #111111; border-color: rgba(0, 0, 0, 0.35); background: rgba(0, 0, 0, 0.04); }
   html[data-theme="light"] .focus-btn[aria-pressed="true"] { background: #7C3AED; border-color: #7C3AED; color: #ffffff; }
+  /* Language toggle in the exam bar: same light-theme trap as Focus —
+     the dark-theme rule sets white text, invisible on the white bar. */
+  html[data-theme="light"] .lang-toggle { border-color: rgba(0, 0, 0, 0.35); }
+  html[data-theme="light"] .lang-toggle button { color: #111111; }
+  html[data-theme="light"] .lang-toggle button.on { background: #7C3AED; color: #ffffff; }
   html[data-theme="light"] .timer { background: rgba(0, 0, 0, 0.08); }
   html[data-theme="light"] .submit-btn { background: #7C3AED; color: #ffffff; }
   html[data-theme="light"] .submit-btn:hover { background: #6D28D9; }
@@ -1235,6 +1263,7 @@ void main(){
           <span class="set-name" id="exam-set-name">Mock Test 1</span>
           <span class="offline-pill" id="offline-pill" hidden>Offline · answers will sync later</span>
           <span class="timer" id="timer" aria-label="Time remaining">3:00:00</span>
+          <span class="lang-toggle" id="exam-lang-toggle" hidden><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="hi">हिंदी</button></span>
           <button type="button" class="focus-btn" id="btn-focus" aria-pressed="false" title="Focus mode: hide navigation and distractions">Focus</button>
           <button type="button" class="submit-btn" id="submit-open">Submit</button>
         </div>
@@ -1451,6 +1480,36 @@ void main(){
       }
       var P2_UNITS_BY_SUBJECT = {"psychology": {"1": "Emergence of Psychology", "2": "Research Methodology and Statistics", "3": "Psychological Testing", "4": "Biological Basis of Behaviour", "5": "Attention, Perception, Learning, Memory and Forgetting", "6": "Thinking, Intelligence and Creativity", "7": "Personality, Motivation, Emotion, Stress and Coping", "8": "Social Psychology", "9": "Human Development and Interventions", "10": "Emerging Areas"}, "commerce": {"1": "Business Environment and International Business", "2": "Accounting and Auditing", "3": "Business Economics", "4": "Business Finance", "5": "Business Statistics and Research Methods", "6": "Business Management and Human Resource Management", "7": "Banking and Financial Institutions", "8": "Marketing Management", "9": "Legal Aspects of Business", "10": "Income-tax and Corporate Tax Planning"}, "management": {"1": "Management — Concept, Process, Theories and Managerial Economics", "2": "Organisational Behaviour and Human Resource Management Basics", "3": "Human Resource Management — Strategic HRM, Performance and Industrial Relations", "4": "Managerial Accounting and Financial Management — Basics", "5": "Financial Management — Corporate Finance, Capital Budgeting and Derivatives", "6": "Strategic Management and Marketing — Fundamentals", "7": "Marketing Management — Consumer Behaviour, Brand and Services", "8": "Business Statistics and Operations Management", "9": "International Business and Information Technology", "10": "Entrepreneurship Development and Small Scale Industries"}, "english": {"1": "Drama", "2": "Poetry", "3": "Fiction, short story", "4": "Non-Fictional Prose", "5": "Language: Basic concepts, theories and pedagogy. English in Use.", "6": "English in India: history, evolution and futures", "7": "Cultural Studies", "8": "Literary Criticism", "9": "Literary Theory post World War II", "10": "Research Methods and Materials in English"}, "political-science": {"1": "Political Theory", "2": "Political Thought", "3": "Indian Political Thought", "4": "Comparative Political Analysis", "5": "International Relations", "6": "India's Foreign Policy", "7": "Political Institutions in India", "8": "Political Processes in India", "9": "Public Administration", "10": "Governance and Public Policy in India"}, "history": {"1": "Negotiating the Sources", "2": "From State to Empire", "3": "Emergence of Regional Kingdoms", "4": "Source of Medieval Indian History", "5": "Administration & Economy", "6": "Society and Culture", "7": "Sources of Modern Indian History", "8": "Colonial Economy", "9": "Rise of Indian Nationalism", "10": "Historical Method, Research, Methodology and Historiography"}, "economics": {"1": "Micro Economics", "2": "Macro Economics", "3": "Statistics and Econometrics", "4": "Mathematical Economics", "5": "International Economics", "6": "Public Economics", "7": "Money and Banking", "8": "Growth and Development Economics", "9": "Environmental Economics and Demography", "10": "Indian Economy"}, "computer-science": {"1": "Discrete Structures and Optimization", "2": "Computer System Architecture", "3": "Programming Languages and Computer Graphics", "4": "Database Management Systems", "5": "System Software and Operating System", "6": "Software Engineering", "7": "Data Structures and Algorithms", "8": "Theory of Computation and Compilers", "9": "Data Communication and Computer Networks", "10": "Artificial Intelligence (AI)"}, "sociology": {"1": "Sociological Theory", "2": "Research Methodology and Methods", "3": "Basic Concepts and Institutions", "4": "Rural and Urban Transformations", "5": "State, Politics and Development", "6": "Economy and Society", "7": "Environment and Society", "8": "Family, Marriage and Kinship", "9": "Science, Technology and Society", "10": "Culture and Symbolic Transformations"}, "law": {"1": "Jurisprudence", "2": "Constitutional and Administrative Law", "3": "Public International Law and IHL", "4": "Law of Crimes", "5": "Law of Torts and Consumer Protection", "6": "Commercial Law", "7": "Family Law", "8": "Environment and Human Rights Law", "9": "Intellectual Property Rights and Information Technology Law", "10": "Comparative Public Law and Systems of Governance"}};
       var currentSubject = null; /* no subject until the candidate picks one (or a deep link supplies one) */
+      /* ---------- Language choice (2026-11-28 pilot, 2026-11-29 rollout) ----------
+         Hindi exists for every set of the subjects listed in HINDI_SUBJECTS
+         (all 20 sets each). The toggle is shown only where Hindi exists —
+         add a subject slug here when its 20 sets are translated and loaded
+         (migration 019 pattern). The choice is stored per set in guarded
+         storage, so it survives a reload and a resume; the exam object
+         carries the language the questions were fetched in, and the review
+         is graded in it too. */
+      var HINDI_SUBJECTS = ['psychology', 'commerce', 'management', 'english', 'political-science', 'history', 'economics', 'computer-science', 'sociology', 'law'];
+      var HINDI_SETS = {};
+      HINDI_SUBJECTS.forEach(function (s) { for (var i = 1; i <= 20; i++) HINDI_SETS[s + ':' + i] = true; });
+      var LANG_KEY = 'cy-mock-lang-v1';
+      function hindiAvailable(subject, n) { return !!HINDI_SETS[subject + ':' + n]; }
+      function getLangChoice(subject, n) {
+        if (!hindiAvailable(subject, n)) return 'en';
+        try {
+          var raw = store.get(LANG_KEY);
+          var o = raw ? JSON.parse(raw) : {};
+          return (o && o[subject + ':' + n] === 'hi') ? 'hi' : 'en';
+        } catch (e) { return 'en'; }
+      }
+      function setLangChoice(subject, n, lang) {
+        if (!hindiAvailable(subject, n)) return;
+        try {
+          var raw = store.get(LANG_KEY);
+          var o = raw ? JSON.parse(raw) : {};
+          o[subject + ':' + n] = (lang === 'hi') ? 'hi' : 'en';
+          store.set(LANG_KEY, JSON.stringify(o));
+        } catch (e) {}
+      }
       var BEST_KEY = 'ugc_net_mock_best_v1';
 
       function $(id) { return document.getElementById(id); }
@@ -1458,6 +1517,246 @@ void main(){
         return String(s == null ? '' : s)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
+      }
+      /* ---------- Matching-question layout (2026-11-28) ----------
+         "Match the following" stems arrive from the bank as one dense
+         paragraph, e.g. "Set - I Set - II (H1) (H2) a. X i. Y b. ..."
+         or "List I: (a) X, (b) Y. List II: (i) ..., (ii) ... Codes:".
+         parseMatchingStem() splits such a stem into intro, two lists
+         and a trailing codes line, so the exam can show the two lists
+         side by side with real spacing. It handles English and Hindi
+         stems the same way (the Hindi bank uses the same Latin markers
+         and the words सूची / मिलान / कूट). Anything it cannot parse
+         cleanly returns null and the stem renders as the plain
+         paragraph it is today — never break or hide a question.
+         Shapes it parses: newline lists (List I:\n(a)...), inline
+         sequential lists (List I: (a)... List II: (i)...), interleaved
+         Set/List dense PYQs (a. X i. Y b. ...), and bare two-run stems
+         ((a)...; (i)...). Shapes it deliberately leaves alone: the
+         (I)/(A) interleaved PYQ (e.g. psych Q146), where the flat
+         text bleeds one item's tail into the next, so no split is
+         trustworthy — and any stem without a Match trigger (Assertion/
+         Reason, "which statements are correct?", codes-only). */
+      var MATCH_ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+      /* Dotted markers ("a.", "iv.", "1.") need a real boundary: the
+         letter must be preceded by a start / space / separator (so the
+         "d." ending "discussed." is not a marker) and followed by a
+         space plus item text. */
+      function dottedOK(s, pos, len) {
+        var before = pos === 0 ? '' : s.charAt(pos - 1);
+        if (before && !/[\s,;:(\[]/.test(before)) return false;
+        return /^\s+\S/.test(s.slice(pos + len));
+      }
+      function matchMarkerAt(s, pos, parenOnly) {
+        var rest = s.slice(pos), m, c;
+        m = rest.match(/^\(([a-fA-F])\)/);
+        if (m) { c = m[1]; return { kind: c >= 'a' ? 'a' : 'A', val: c >= 'a' ? c.charCodeAt(0) - 96 : c.charCodeAt(0) - 64, len: m[0].length, label: m[0] }; }
+        m = rest.match(/^\((iv|iii|ii|i|v|vi)\)/);
+        if (m) return { kind: 'i', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^\((IV|III|II|I|V|VI)\)/);
+        if (m) return { kind: 'I', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^\(([1-6])\)/);
+        if (m) return { kind: '1', val: +m[1], len: m[0].length, label: m[0] };
+        if (parenOnly) return null;
+        m = rest.match(/^([a-fA-F])\./);
+        if (m && dottedOK(s, pos, m[0].length)) { c = m[1]; return { kind: c >= 'a' ? 'a' : 'A', val: c >= 'a' ? c.charCodeAt(0) - 96 : c.charCodeAt(0) - 64, len: m[0].length, label: m[0] }; }
+        m = rest.match(/^(iv|iii|ii|i|v|vi)\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: 'i', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^(IV|III|II|I|V|VI)\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: 'I', val: MATCH_ROMAN[m[1]], len: m[0].length, label: m[0] };
+        m = rest.match(/^([1-6])\./);
+        if (m && dottedOK(s, pos, m[0].length)) return { kind: '1', val: +m[1], len: m[0].length, label: m[0] };
+        return null;
+      }
+      function scanMarkers(s, parenOnly) {
+        var out = [], i = 0, mk, after;
+        while (i < s.length) {
+          mk = matchMarkerAt(s, i, parenOnly);
+          if (mk) {
+            /* Dotted markers only: skip initials ("A. W. Phillips",
+               "B. R. Ambedkar") — a dotted marker followed by a single
+               capital letter + period is a person's initial, not an item. */
+            if (!parenOnly && (mk.kind === 'a' || mk.kind === 'A' || mk.kind === 'i' || mk.kind === 'I')) {
+              after = s.slice(i + mk.len);
+              if (/^\s[A-Z]\./.test(after)) { i += mk.len; continue; }
+            }
+            /* Dotted roman markers only: skip a label's own numeral
+               ("Match List I with List II. ..." — the "II." ends the
+               intro sentence; it is the label, not a List II item). */
+            if (!parenOnly && (mk.kind === 'i' || mk.kind === 'I') &&
+                /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*$/.test(s.slice(0, i))) { i += mk.len; continue; }
+            out.push({ kind: mk.kind, val: mk.val, pos: i, len: mk.len, label: mk.label });
+            i += mk.len;
+          } else i++;
+        }
+        return out;
+      }
+      function topLevelParens(s) {
+        var out = [], depth = 0, start = -1, i, ch;
+        for (i = 0; i < s.length; i++) {
+          ch = s.charAt(i);
+          if (ch === '(') { if (depth === 0) start = i; depth++; }
+          else if (ch === ')') { depth--; if (depth === 0 && start >= 0) { out.push(s.slice(start + 1, i).trim()); start = -1; } if (depth < 0) depth = 0; }
+        }
+        return out;
+      }
+      function isBareMarker(t) {
+        return /^\s*\(?[a-dA-D0-9]+\)?\s*$/.test(t) || /^\s*(iv|iii|ii|i|v|vi|IV|III|II|I|V|VI)\s*$/.test(t);
+      }
+      /* True when the text between a label and the first item marker
+         holds nothing but the other list's label, header parens and
+         punctuation — i.e. the label starts the list block rather than
+         sitting inside the intro sentence. */
+      function cleanGap(s, from, to) {
+        var gap = s.slice(from, to);
+        gap = gap.replace(/(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\b/g, ' ');
+        var out = '', depth = 0, i, ch;
+        for (i = 0; i < gap.length; i++) {
+          ch = gap.charAt(i);
+          if (ch === '(') depth++;
+          else if (ch === ')') { if (depth > 0) depth--; }
+          else if (depth === 0) out += ch;
+        }
+        return out.replace(/[\s:;,.()\-–—]+/g, '') === '';
+      }
+      function tryParseMatching(s, parenOnly) {
+        var markers = scanMarkers(s, parenOnly);
+        if (markers.length < 4) return null;
+        var k1 = markers[0].kind, k2 = null, n1 = 0, n2 = 0, interleaved = false, i, mk;
+        for (i = 0; i < markers.length; i++) {
+          mk = markers[i];
+          if (mk.kind === k1) {
+            if (mk.val !== n1 + 1) return null;
+            n1++;
+            if (k2 !== null) interleaved = true;
+          } else {
+            if (k2 === null) k2 = mk.kind;
+            if (mk.kind !== k2) return null;
+            if (mk.val !== n2 + 1) return null;
+            n2++;
+          }
+        }
+        if (k2 === null || n1 < 2 || n1 > 6 || n2 < 2 || n2 > 6) return null;
+        if (interleaved && ((k1 === 'I' && k2 === 'A') || (k1 === 'A' && k2 === 'I'))) return null;
+        /* Layout shape: sequential (all of List I, then all of List II)
+           or strictly alternating pairs with an optional trailing run
+           of one list (Q1 has 3 List I items against 4 List II items —
+           counts need not match). Anything else — a marker of the
+           first list reappearing after the second list started in a
+           sequential layout — is stray text (e.g. "e.g."), not an item. */
+        if (markers.length >= 2 && markers[0].kind === markers[1].kind) {
+          if (interleaved) return null;
+        } else {
+          var expect = k1, j = 0, tailKind = null;
+          while (j < markers.length && markers[j].kind === expect) { j++; expect = expect === k1 ? k2 : k1; }
+          for (; j < markers.length; j++) {
+            if (tailKind === null) tailKind = markers[j].kind;
+            else if (markers[j].kind !== tailKind) return null;
+          }
+        }
+        /* (I)/(A) interleaved PYQs bleed one item's tail into the next
+           (psych Q146: "(A) Situational Poverty out"), so no split of
+           that shape is trustworthy — leave it as a plain paragraph. */
+        if (interleaved && ((k1 === 'I' && k2 === 'A') || (k1 === 'A' && k2 === 'I'))) return null;
+        var firstPos = markers[0].pos;
+        /* Intro = everything before the block's List I label (the last
+           "List I" / "Set - I" / "सूची I" before the first marker whose
+           gap to that marker holds only the other label, header parens
+           and punctuation — a label inside the intro sentence, e.g.
+           "Match List I with List II: A. ...", does not qualify). If
+           the stem has no such label, everything before the marker. */
+        var labRe = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\b/g, lab, labs = [];
+        while ((lab = labRe.exec(s)) !== null && lab.index < firstPos) labs.push(lab);
+        var blockLabel = -1;
+        for (var li = labs.length - 1; li >= 0; li--) {
+          if (labs[li][2] !== 'I') continue;
+          if (cleanGap(s, labs[li].index + labs[li][0].length, firstPos)) { blockLabel = labs[li].index; break; }
+        }
+        var intro = (blockLabel >= 0 ? s.slice(0, blockLabel) : s.slice(0, firstPos)).replace(/\s+$/, '');
+        /* Headers: a parenthetical right after a List/Set label
+           ("List I (Ancient university)"), or the two top-level
+           parens after a "Set - I Set - II" pair; otherwise generic
+           headers in the stem's own vocabulary. */
+        var zone = s.slice(0, firstPos), h1 = null, h2 = null, hm;
+        /* Set-pair zone first: the two top-level parens after
+           "Set - I Set - II" are the headers (Q7). Only if that
+           does not apply, take a paren right after a List/Set label
+           ("List I (Ancient university)"). */
+        var zp = /Set\s*[–—-]?\s*I\s+Set\s*[–—-]?\s*II\s*/.exec(zone);
+        if (zp) {
+          var pars = topLevelParens(zone.slice(zp.index + zp[0].length));
+          if (pars.length === 2) { h1 = pars[0]; h2 = pars[1]; }
+        }
+        var reH1 = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*I\s*\(([^()]*)\)/g;
+        var reH2 = /(List|Set|सूची|समुच्चय)\s*[–—-]?\s*II\s*\(([^()]*)\)/g;
+        if (!h1) { while ((hm = reH1.exec(zone)) !== null) { if (!isBareMarker(hm[2])) h1 = hm[2].trim(); } }
+        if (!h2) { while ((hm = reH2.exec(zone)) !== null) { if (!isBareMarker(hm[2])) h2 = hm[2].trim(); } }
+        if (!h1 || !h2) {
+          var gen = /सूची/.test(s) ? ['सूची I', 'सूची II'] : (/\bSet\b/.test(s) ? ['Set - I', 'Set - II'] : ['List I', 'List II']);
+          if (!h1) h1 = gen[0];
+          if (!h2) h2 = gen[1];
+        }
+        /* Items: text from each marker to the next (or end of body). */
+        var list1 = [], list2 = [], txt, j;
+        for (j = 0; j < markers.length; j++) {
+          mk = markers[j];
+          txt = s.slice(mk.pos + mk.len, j + 1 < markers.length ? markers[j + 1].pos : s.length);
+          txt = txt.replace(/^\s+/, '').replace(/^[:;,]+\s*/, '').replace(/\s+$/, '');
+          /* A trailing "List II:" between the two runs belongs to the
+             layout, not to the last item of List I. */
+          txt = txt.replace(/(List|Set|सूची|समुच्चय)\s*[–—-]?\s*(II|I)\s*:?\s*$/, '');
+          txt = txt.replace(/\s+$/, '').replace(/[.,;]\s*$/, '').replace(/\s+$/, '');
+          if (!txt || txt.length > 220) return null;
+          if (mk.kind === k1) list1.push({ label: mk.label, text: txt });
+          else list2.push({ label: mk.label, text: txt });
+        }
+        if (!list1.length || !list2.length) return null;
+        return { intro: intro, h1: h1, h2: h2, list1: list1, list2: list2 };
+      }
+      function parseMatchingStem(text) {
+        if (!text || !(/\bMatch\b|मिलान/i.test(text))) return null;
+        var s = String(text), trailer = '', m;
+        /* Strip the trailing codes / instruction line first, so its
+           "(a) (b) (c) (d)" cannot be mistaken for list items. */
+        var ci = s.lastIndexOf('Codes');
+        if (ci > 0) {
+          var tail = s.slice(ci);
+          if (/^Codes\s*:\s*(?:\(?[a-dA-D0-9ivIV]+\)?\s*){0,6}$/.test(tail)) {
+            trailer = tail.trim(); s = s.slice(0, ci).replace(/\s+$/, '');
+          }
+        }
+        if (!trailer) {
+          m = s.match(/Choose the correct (?:answer|code)\b[^.]*\.?\s*$/i) ||
+              s.match(/Select the correct (?:answer|code)\b[^.]*\.?\s*$/i) ||
+              s.match(/नीचे दिए गए विकल्पों में से सही उत्तर चुनिए\s*:?\s*$/) ||
+              s.match(/सही कूट चुनिए\s*\.?\s*$/);
+          if (m) { trailer = m[0].trim(); s = s.slice(0, m.index).replace(/\s+$/, ''); }
+        }
+        var parsed = tryParseMatching(s, true) || tryParseMatching(s, false);
+        if (!parsed) return null;
+        parsed.trailer = trailer;
+        return parsed;
+      }
+      function matchingStemHTML(text) {
+        var p = parseMatchingStem(text);
+        if (!p) return esc(text);
+        var h = '';
+        if (p.intro) h += '<p class="match-intro">' + esc(p.intro) + '</p>';
+        h += '<table class="match-table"><thead><tr><th>' + esc(p.h1) + '</th><th>' + esc(p.h2) + '</th></tr></thead><tbody>';
+        var rows = Math.max(p.list1.length, p.list2.length);
+        for (var i = 0; i < rows; i++) {
+          var c1 = p.list1[i], c2 = p.list2[i];
+          h += '<tr><td>' + (c1 ? '<span class="m-label">' + esc(c1.label) + '</span>' + esc(c1.text) : '') + '</td>' +
+               '<td>' + (c2 ? '<span class="m-label">' + esc(c2.label) + '</span>' + esc(c2.text) : '') + '</td></tr>';
+        }
+        h += '</tbody></table>';
+        if (p.trailer) h += '<p class="match-trailer">' + esc(p.trailer) + '</p>';
+        return h;
+      }
+      function renderStem(el, text) {
+        var p = parseMatchingStem(text);
+        if (!p) { el.textContent = text; return; }
+        el.innerHTML = matchingStemHTML(text);
       }
       function fmtClock(sec) {
         sec = Math.max(0, Math.floor(sec));
@@ -1533,6 +1832,10 @@ void main(){
             (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + (cfg.totalQ * 2) + '</b> (' + b.pct + '%)</div>'
                : '<div class="best" style="color:var(--ink-soft)">No attempt yet \u2014 best score will appear here.</div>') +
             '<button type="button" class="start-btn" data-set="' + n + '">' + (b ? 'Retake Mock Test ' + n : 'Start Mock Test ' + n) + '</button>' +
+            (hindiAvailable(currentSubject, n) ?
+              '<div class="lang-pick" data-lang-pick="' + n + '" title="Choose the question language">' +
+              '<button type="button" data-lang="en"' + (getLangChoice(currentSubject, n) === 'en' ? ' class="on"' : '') + '>English</button>' +
+              '<button type="button" data-lang="hi"' + (getLangChoice(currentSubject, n) === 'hi' ? ' class="on"' : '') + '>हिंदी</button></div>' : '') +
             '<button type="button" class="dl-btn" data-dl-set="' + n + '" data-dl-subject="' + currentSubject + '">Download for offline</button>' +
             '</article>';
         }
@@ -1540,6 +1843,21 @@ void main(){
         var btns = $('set-grid').querySelectorAll('.start-btn[data-set]');
         for (var i = 0; i < btns.length; i++) {
           btns[i].addEventListener('click', function () { startSet(parseInt(this.getAttribute('data-set'), 10)); });
+        }
+        var picks = $('set-grid').querySelectorAll('[data-lang-pick]');
+        for (var pi = 0; pi < picks.length; pi++) {
+          (function (pick) {
+            var pbtns = pick.querySelectorAll('button');
+            for (var pj = 0; pj < pbtns.length; pj++) {
+              pbtns[pj].addEventListener('click', function () {
+                var setNum = parseInt(pick.getAttribute('data-lang-pick'), 10);
+                setLangChoice(currentSubject, setNum, this.getAttribute('data-lang'));
+                for (var pk = 0; pk < pbtns.length; pk++) {
+                  pbtns[pk].className = (pbtns[pk] === this) ? 'on' : '';
+                }
+              });
+            }
+          })(picks[pi]);
         }
         var resumeBtn = $('resume-exam-btn');
         if (resumeBtn) resumeBtn.addEventListener('click', function () { var s = loadSavedExam(); if (s) resumeSavedExam(s); });
@@ -1673,16 +1991,24 @@ void main(){
          sign-in only — if the caller is signed out it raises
          'sign-in required' and the sign-in modal opens. */
       var loadingSet = '';
-      function loadSetData(subject, n, cb) {
-        if (!window.CYSupa || !window.CYSupa.getQuestionSet) { showLoadError(n, cb); return; }
-        window.CYSupa.getQuestionSet(subject, n).then(function (res) {
+      function loadSetData(subject, n, cb, lang) {
+        lang = (lang === 'hi') ? 'hi' : 'en';
+        if (!window.CYSupa || !window.CYSupa.getQuestionSet) { showLoadError(n, cb, lang); return; }
+        window.CYSupa.getQuestionSet(subject, n, lang).then(function (res) {
           if (res && res.ok && res.questions && res.questions.length) { cb(res.questions); return; }
           /* Server backstop (2026-11-26, login-only): the session may have
              expired after the exam started. Open sign-in instead of the
              generic load error; the attempt is preserved for retry. */
           if (res && res.signInRequired) { openSignInModal(); return; }
+          /* Hindi has no offline package yet (pilot gap): do not fall back
+             to the English package — that would silently switch the exam
+             language. Show the load error instead. */
+          if (lang === 'hi') { showLoadError(n, cb, lang); return; }
           tryOfflinePackage(subject, n, cb);
-        }).catch(function () { tryOfflinePackage(subject, n, cb); });
+        }).catch(function () {
+          if (lang === 'hi') { showLoadError(n, cb, lang); return; }
+          tryOfflinePackage(subject, n, cb);
+        });
       }
 
       /* ---------- Sign-in gate (2026-11-26) ----------
@@ -1718,13 +2044,23 @@ void main(){
           } else { showLoadError(n, cb); }
         }).catch(function () { showLoadError(n, cb); });
       }
-      function showLoadError(n, cb) {
+      function showLoadError(n, cb, lang) {
         $('load-overlay').style.display = 'block';
         $('load-msg').className = 'err-note';
         $('load-msg').innerHTML = 'Could not load the questions for Mock Test ' + n + '.<br><br>' +
           '<button type="button" id="load-retry" style="background:var(--purple);color:#fff;border:0;border-radius:10px;padding:10px 26px;font-weight:700;">Try again</button> ' +
           '<button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
-        $('load-retry').addEventListener('click', function () { loadSetData(currentSubject, n, cb); });
+        $('load-retry').addEventListener('click', function () { loadSetData(currentSubject, n, cb, lang); });
+        $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
+      }
+      /* Hindi needs a connection (pilot): there is no Hindi offline package
+         yet, so starting a Hindi test offline cannot work. Say so plainly
+         instead of silently opening the English test. */
+      function showLangOfflineError(n) {
+        $('load-overlay').style.display = 'block';
+        $('load-msg').className = 'err-note';
+        $('load-msg').innerHTML = 'Hindi questions for Mock Test ' + n + ' need an internet connection \u2014 offline Hindi is coming soon. Switch the language to English on the test card, or reconnect and try again.' +
+          '<br><br><button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
         $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
       }
 
@@ -1738,16 +2074,20 @@ void main(){
       function startSetSignedIn(n) {
         var cfg = subjectConfig(currentSubject);
         if (!currentSubject) return;
+        var lang = getLangChoice(currentSubject, n);
         /* Offline (2026-11-25): if the device reports no connection, run
            the test from a downloaded package instead of the server. */
-        if (window.CYOffline && !window.CYOffline.isOnline()) { startOfflineSet(n); return; }
+        if (window.CYOffline && !window.CYOffline.isOnline()) {
+          if (lang === 'hi') { showLangOfflineError(n); return; }
+          startOfflineSet(n); return;
+        }
         TOTAL_Q = cfg.totalQ; TOTAL_TIME = cfg.timeMin * 60;
         var loadKey = currentSubject + ':' + n;
         if (loadingSet === loadKey) return;
         loadingSet = loadKey;
         loadSetData(currentSubject, n, function (qs, pkg) {
           loadingSet = '';
-          if (!qs || qs.length !== TOTAL_Q) { showLoadError(n, function () { startSet(n); }); return; }
+          if (!qs || qs.length !== TOTAL_Q) { showLoadError(n, function () { startSet(n); }, lang); return; }
           examStartedAt = Date.now();
           examLimit = TOTAL_TIME;
           exam = {
@@ -1758,17 +2098,19 @@ void main(){
             endAt: Date.now() + TOTAL_TIME * 1000,
             timerId: null,
             offline: !!pkg, packageMd5: (pkg && pkg.package_md5) || null,
+            lang: lang,
             clientKey: (window.CYSupa && window.CYSupa._clientKey) ? window.CYSupa._clientKey() : ('k-' + Date.now().toString(36)),
             startedAt: Date.now()
           };
           $('offline-pill').hidden = !pkg;
           $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
+          updateExamLangToggle();
           buildPalette();
           showScreen('exam');
           renderQuestion();
           startTimer();
-        });
+        }, lang);
       }
 
       /* Start a test from a downloaded offline package. The package holds
@@ -1798,12 +2140,14 @@ void main(){
             endAt: Date.now() + TOTAL_TIME * 1000,
             timerId: null,
             offline: true, packageMd5: pkg.package_md5,
+            lang: 'en', /* offline packages are English-only in the pilot */
             clientKey: window.CYOffline.uuid(),
             startedAt: Date.now()
           };
           $('offline-pill').hidden = false;
           $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
+          updateExamLangToggle();
           buildPalette();
           showScreen('exam');
           renderQuestion();
@@ -1825,6 +2169,45 @@ void main(){
           '<br><br><button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
         $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
       }
+
+      /* ---------- Exam language toggle (2026-11-28, pilot) ----------
+         Shown only on sets that have Hindi and only while the exam is
+         online (offline packages are English-only). Switching mid-exam
+         re-fetches the set in the other language; answers are option
+         indices, so they survive the switch untouched. A failed switch
+         leaves the current questions in place and shows a toast. */
+      function updateExamLangToggle() {
+        var t = $('exam-lang-toggle');
+        if (!t) return;
+        var show = !!(exam && hindiAvailable(exam.subject, exam.setNum) && !exam.offline);
+        t.hidden = !show;
+        if (!show) return;
+        var btns = t.querySelectorAll('button');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].className = (btns[i].getAttribute('data-lang') === exam.lang) ? 'on' : '';
+        }
+      }
+      function switchExamLang(lang) {
+        if (!exam || exam.finished) return;
+        lang = (lang === 'hi') ? 'hi' : 'en';
+        if (lang === exam.lang) return;
+        if (exam.offline || (window.CYOffline && !window.CYOffline.isOnline())) { toast('Switching language needs an internet connection.'); return; }
+        if (!window.CYSupa || !window.CYSupa.getQuestionSet) { toast('Switching language is not available right now.'); return; }
+        var n = exam.setNum, subject = exam.subject;
+        window.CYSupa.getQuestionSet(subject, n, lang).then(function (res) {
+          if (!res || !res.ok || !res.questions || res.questions.length !== TOTAL_Q) { toast('Could not switch language — check your connection and try again.'); return; }
+          if (!exam || exam.setNum !== n || exam.finished) return;
+          exam.qs = res.questions;
+          exam.lang = lang;
+          setLangChoice(subject, n, lang);
+          saveExamState();
+          updateExamLangToggle();
+          renderQuestion();
+        }).catch(function () { toast('Could not switch language — check your connection and try again.'); });
+      }
+      /* showToast lives in a separate IIFE (window.CYToast); this is the
+         exam IIFE's guarded alias for it. */
+      function toast(msg) { if (window.CYToast) window.CYToast(msg); }
 
       function startTimer() {
         stopTimer();
@@ -1932,7 +2315,7 @@ void main(){
         $('q-paper').textContent = q.paper === 'P1' ? 'Paper 1 · General' : 'Paper 2 · ' + SUBJECT_NAMES[exam.subject];
         $('q-unit').textContent = unitLabel(q);
         $('q-src').textContent = q.source;
-        $('q-stem').textContent = q.q;
+        renderStem($('q-stem'), q.q);
         var html = '';
         for (var k = 0; k < 4; k++) {
           html += '<button type="button" class="opt' + (exam.answers[i] === k ? ' sel' : '') + '" data-opt="' + k + '">' +
@@ -1982,6 +2365,7 @@ void main(){
             subject: exam.subject, setNum: exam.setNum, answers: exam.answers,
             marked: exam.marked, cur: exam.cur, endAt: exam.endAt,
             totalQ: TOTAL_Q, maxMarks: exam.maxMarks, p1Count: exam.p1Count,
+            lang: exam.lang || 'en',
             clientKey: exam.clientKey, offline: !!exam.offline, packageMd5: exam.packageMd5 || null
           }));
         } catch (e) {}
@@ -2021,6 +2405,7 @@ void main(){
         if (!saved) return;
         currentSubject = saved.subject;
         TOTAL_Q = saved.totalQ; TOTAL_TIME = Math.max(1, Math.round((saved.endAt - Date.now()) / 1000));
+        var lang = saved.lang || 'en';
         loadSetData(saved.subject, saved.setNum, function (qs, pkg) {
           if (!qs || qs.length !== TOTAL_Q) { clearSavedExam(); renderHome(); showScreen('home'); return; }
           examStartedAt = Date.now();
@@ -2031,17 +2416,19 @@ void main(){
             cur: saved.cur || 0, finished: false,
             endAt: saved.endAt, timerId: null,
             offline: !!(pkg || saved.offline), packageMd5: (pkg && pkg.package_md5) || saved.packageMd5 || null,
+            lang: pkg ? 'en' : lang,
             clientKey: saved.clientKey || (window.CYOffline ? window.CYOffline.uuid() : ('k-' + Date.now().toString(36))),
             startedAt: Date.now()
           };
           $('offline-pill').hidden = !(pkg || saved.offline);
           $('exam-set-name').textContent = 'Mock Test ' + saved.setNum + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
+          updateExamLangToggle();
           buildPalette();
           showScreen('exam');
           renderQuestion();
           startTimer();
-        });
+        }, lang);
       }
       function openSubmit() {
         if (!exam || exam.finished) return;
@@ -2075,7 +2462,7 @@ void main(){
            never creates a duplicate attempt. */
         if (exam.offline) { finishOfflineExam(auto, taken, answers); return; }
         if (!window.CYSupa || !window.CYSupa.submitMockAttempt) { showGradeError(auto); return; }
-        window.CYSupa.submitMockAttempt(subject, setNum, answers, taken, exam.clientKey).then(function (res) {
+        window.CYSupa.submitMockAttempt(subject, setNum, answers, taken, exam.clientKey, exam.lang).then(function (res) {
           /* Session expired mid-exam (login-only): open sign-in and keep
              the grade-error overlay, so the user can sign in and retry —
              answers are preserved, the exam is not marked finished. */
@@ -2084,7 +2471,7 @@ void main(){
           var r = res.result;
           exam.finished = true;
           clearSavedExam();
-          lastResult = { subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto };
+          lastResult = { subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
           saveBest(subject, setNum, r.score, r.pct);
           renderResults();
           showScreen('results');
@@ -2158,7 +2545,7 @@ void main(){
       function renderResults() {
         var r = lastResult;
         $('filter-row').style.display = '';
-        $('res-set-name').textContent = 'Mock Test ' + r.setNum + ' · ' + SUBJECT_NAMES[r.subject] + (r.auto ? ' · Time up — auto-submitted' : ' · Result');
+        $('res-set-name').textContent = 'Mock Test ' + r.setNum + ' · ' + SUBJECT_NAMES[r.subject] + (r.lang === 'hi' ? ' · हिंदी' : '') + (r.auto ? ' · Time up — auto-submitted' : ' · Result');
         $('res-score').textContent = r.total;
         $('res-max').textContent = ' / ' + r.maxMarks;
         $('review-title').textContent = 'Review all ' + r.totalQ + ' questions';
@@ -2192,7 +2579,7 @@ void main(){
             '<span class="chip">' + esc(unitLabel(q)) + '</span>' +
             '<span class="chip src">' + esc(q.source) + '</span>' +
             '<span class="chip">' + stateTxt + '</span></div>' +
-            '<div class="q-stem">' + esc(q.q) + '</div><div class="rev-opts">';
+            '<div class="q-stem">' + matchingStemHTML(q.q) + '</div><div class="rev-opts">';
           for (var k = 0; k < 4; k++) {
             var cls = 'rev-opt', tag = '';
             if (k === q.ans) { cls += ' correct'; tag = 'Correct answer'; }
@@ -2214,6 +2601,12 @@ void main(){
       });
       $('tab-p1').addEventListener('click', function () { goTo(0); });
       $('tab-p2').addEventListener('click', function () { goTo(50); });
+      /* Exam language toggle (2026-11-28, pilot): wired once; visibility
+         and pressed state are managed per exam by updateExamLangToggle. */
+      var examLangBtns = $('exam-lang-toggle') ? $('exam-lang-toggle').querySelectorAll('button') : [];
+      for (var li = 0; li < examLangBtns.length; li++) {
+        examLangBtns[li].addEventListener('click', function () { switchExamLang(this.getAttribute('data-lang')); });
+      }
       $('btn-prev').addEventListener('click', function () { if (exam && exam.cur > 0) goTo(exam.cur - 1); });
       $('btn-next').addEventListener('click', function () { if (exam && exam.cur < TOTAL_Q - 1) goTo(exam.cur + 1); });
       /* Keyboard navigation (2026-11-25): 1–4 / A–D select an option,
