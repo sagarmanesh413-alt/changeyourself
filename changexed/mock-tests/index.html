@@ -620,19 +620,11 @@ body.exam-active { padding-top: 0; }
   html[data-theme="light"] .free-note a { color: #6d28d9; }
   html[data-theme="light"] .subject-picker { background: #ffffff; border-color: rgba(0, 0, 0, 0.10); }
   /* Subject dropdown stays black text on light with purple hover (do not regress). */
-  html[data-theme="light"] .exam-bar { background: #ffffff; color: #111111; }
-  /* Focus button (2026-11-28): the dark-theme rule sets white text on a
-     transparent background, which is invisible on the white light-theme
-     bar (contrast 1.00:1 — the button was there and clickable but users
-     could not see it). Dark text + dark border on light. */
-  html[data-theme="light"] .focus-btn { color: #111111; border-color: rgba(0, 0, 0, 0.35); background: rgba(0, 0, 0, 0.04); }
-  html[data-theme="light"] .focus-btn[aria-pressed="true"] { background: #7C3AED; border-color: #7C3AED; color: #ffffff; }
-  /* Language toggle in the exam bar: same light-theme trap as Focus —
-     the dark-theme rule sets white text, invisible on the white bar. */
-  html[data-theme="light"] .lang-toggle { border-color: rgba(0, 0, 0, 0.35); }
-  html[data-theme="light"] .lang-toggle button { color: #111111; }
-  html[data-theme="light"] .lang-toggle button.on { background: #7C3AED; color: #ffffff; }
-  html[data-theme="light"] .timer { background: rgba(0, 0, 0, 0.08); }
+  /* Exam bar (2026-11-30): the bar keeps the dark theme's black
+     background in light theme too — a white bar blends into the white
+     page and does not read as a header. Its controls (Focus, language
+     toggle, timer) therefore keep the base white-on-black styles in
+     both themes; the light overrides for them were removed with it. */
   html[data-theme="light"] .submit-btn { background: #7C3AED; color: #ffffff; }
   html[data-theme="light"] .submit-btn:hover { background: #6D28D9; }
   html[data-theme="light"] .chip.src { color: #6d28d9; }
@@ -1791,6 +1783,30 @@ void main(){
         if (!p) { el.textContent = text; return; }
         el.innerHTML = matchingStemHTML(text);
       }
+      /* Code options of a matching question are sometimes bare numeral
+         runs ("ii iv i") — one flowing sentence with no sign of which
+         numeral belongs to which Set-I item. When the stem's trailer
+         lists the code letters ("Codes : a b c"), show each pair on its
+         own line, labelled ("a – ii" / "b – iv" / "c – i"). Display
+         only; grading uses the option index, never the text. */
+      function formatCodeOpt(q, text) {
+        var p = parseMatchingStem(q.q);
+        if (!p || !p.trailer) return esc(text);
+        var m = p.trailer.match(/(?:Codes|कूट)\s*:\s*([a-zA-Z](?:\s+[a-zA-Z])*)\s*$/);
+        if (!m) return esc(text);
+        var letters = m[1].split(/\s+/);
+        var toks = String(text).trim().split(/\s+/);
+        if (toks.length !== letters.length || toks.length < 2) return esc(text);
+        for (var i = 0; i < toks.length; i++) {
+          if (!/^(iv|iii|ii|i|v|vi|IV|III|II|I|V|VI|[1-6])$/.test(toks[i])) return esc(text);
+        }
+        var out = '';
+        for (var j = 0; j < toks.length; j++) {
+          if (j) out += '<br>';
+          out += esc(letters[j]) + ' – ' + esc(toks[j]);
+        }
+        return out;
+      }
       function fmtClock(sec) {
         sec = Math.max(0, Math.floor(sec));
         var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
@@ -2353,7 +2369,7 @@ void main(){
         var html = '';
         for (var k = 0; k < 4; k++) {
           html += '<button type="button" class="opt' + (exam.answers[i] === k ? ' sel' : '') + '" data-opt="' + k + '">' +
-            '<span class="letter">' + LETTERS[k] + '</span><span class="otext">' + esc(q.opts[k]) + '</span></button>';
+            '<span class="letter">' + LETTERS[k] + '</span><span class="otext">' + formatCodeOpt(q, q.opts[k]) + '</span></button>';
         }
         $('q-opts').innerHTML = html;
         var opts = $('q-opts').querySelectorAll('.opt');
@@ -2619,7 +2635,7 @@ void main(){
             if (k === q.ans) { cls += ' correct'; tag = 'Correct answer'; }
             if (k === a && a !== q.ans) { cls += ' yourwrong'; tag = 'Your answer'; }
             else if (k === a && a === q.ans) { tag = 'Your answer ✓'; }
-            html += '<div class="' + cls + '"><span class="letter">' + LETTERS[k] + '</span><span>' + esc(q.opts[k]) + '</span>' +
+            html += '<div class="' + cls + '"><span class="letter">' + LETTERS[k] + '</span><span>' + formatCodeOpt(q, q.opts[k]) + '</span>' +
               (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>';
           }
           html += '</div><div class="why"><b>Explanation:</b> ' + esc(q.why) + '</div></article>';
