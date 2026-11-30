@@ -332,6 +332,11 @@
       .match-table tr:last-child td { border-bottom: none; }
       .match-table td + td { border-left: 1px solid var(--line); }
       .match-table .m-label { display: inline-block; font-weight: 800; color: var(--purple); margin-right: 6px; }
+      /* An empty cell means the question genuinely has fewer items in
+         that list (e.g. Law Test 1 Q1: 3 Set-I items vs 4 Set-II items,
+         the 4th is a distractor) — a muted dash says so instead of
+         looking like something failed to load. */
+      .match-table .m-empty { color: var(--ink-soft); }
       .match-trailer { margin: 0; color: var(--ink-soft); font-size: 0.95rem; white-space: pre-wrap; }
       .opts { display: flex; flex-direction: column; gap: 10px; }
       .opt {
@@ -1774,8 +1779,8 @@ void main(){
         var rows = Math.max(p.list1.length, p.list2.length);
         for (var i = 0; i < rows; i++) {
           var c1 = p.list1[i], c2 = p.list2[i];
-          h += '<tr><td>' + (c1 ? '<span class="m-label">' + esc(c1.label) + '</span>' + esc(c1.text) : '') + '</td>' +
-               '<td>' + (c2 ? '<span class="m-label">' + esc(c2.label) + '</span>' + esc(c2.text) : '') + '</td></tr>';
+          h += '<tr><td>' + (c1 ? '<span class="m-label">' + esc(c1.label) + '</span>' + esc(c1.text) : '<span class="m-empty">—</span>') + '</td>' +
+               '<td>' + (c2 ? '<span class="m-label">' + esc(c2.label) + '</span>' + esc(c2.text) : '<span class="m-empty">—</span>') + '</td></tr>';
         }
         h += '</tbody></table>';
         if (p.trailer) h += '<p class="match-trailer">' + esc(p.trailer) + '</p>';
