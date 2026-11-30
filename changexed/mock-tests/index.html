@@ -506,6 +506,12 @@ body { padding-top: 76px; }
 #screen-exam .exam-bar::before { display: none; }
 #screen-exam .exam-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 16px; }
 body.exam-active .nav { display: none; }
+/* The body carries 76px top padding to clear the fixed site nav — but the
+   nav is hidden during the exam, so the padding pushed the whole 100dvh
+   exam screen 76px past the viewport bottom and the pane's last ~76px
+   (the bottom options + Save & Next row of a long matching question)
+   sat below the fold, unreachable by scrolling the pane alone. */
+body.exam-active { padding-top: 0; }
 @media (min-width: 920px) { #screen-exam .palette { top: 0; } }
 @media (max-width: 640px) { .nav { gap: 0; padding: 6px 7px; top: calc(10px + env(safe-area-inset-top, 0px)); } .nav a.nav-link { padding: 6px 9px; font-size: 13px; } .login-btn { padding: 7px 12px; font-size: 13px; } }
 /* Phones: tighter exam bar, question card and result hero so the
