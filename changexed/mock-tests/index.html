@@ -546,6 +546,24 @@ body.exam-active { padding-top: 0; }
       .subject-picker select option:hover { background: #7c3aed; color: #ffffff; }
       select option { background: #ffffff; color: #000000; }
       select option:checked { background: #7c3aed; color: #ffffff; }
+
+      /* ---------- Topic practice (Stage 4, 2026-12-01) ---------- */
+      .topic-group-title { font-size: 1rem; font-weight: 800; margin: 20px 0 10px; color: var(--ink); }
+      .topic-card .pool { font-size: 0.92rem; }
+      .topic-card .pool b { font-size: 1.05rem; }
+      .topic-detail { margin-top: 16px; }
+      .topic-detail .row-label { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); margin: 14px 0 0; }
+      .topic-detail .filter-row { margin-bottom: 0; }
+      .topic-detail .start-btn { margin-top: 16px; background: #7C3AED; color: #FFFFFF; }
+      .topic-detail .start-btn:hover { background: #6D28D9; }
+      .topic-detail .start-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .filter-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+      /* Weak areas (Stage 4): attempt-local rows on the results screen. */
+      .weak-row .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .weak-row h3 { font-size: 1.02rem; font-weight: 800; margin: 0; }
+      /* Topic mode: the paper tabs are hidden — a topic test is one flat
+         list of questions across papers. */
+      body.topic-mode .paper-tabs { display: none; }
   </style>
   <style>
   /* ---------- ChangeXed brand + theme toggle + light theme ---------- */
@@ -647,6 +665,8 @@ body.exam-active { padding-top: 0; }
   html[data-theme="light"] .pal-btn.marked { color: #ffffff; }
   html[data-theme="light"] .exam-actions .mark-btn.on { color: #ffffff; }
   html[data-theme="light"] .timer.low { color: #ffffff; }
+  html[data-theme="light"] .topic-detail .start-btn { background: #7C3AED; color: #ffffff; }
+  html[data-theme="light"] .topic-detail .start-btn:hover { background: #6D28D9; }
   </style>
   <style>
   /* ---------- Liquid glass header (Nimbus "Waterline") ----------
@@ -1260,6 +1280,12 @@ void main(){
         <div class="subject-picker"><label for="subject-select">Choose your subject</label><select id="subject-select"><option value="" selected disabled>Choose your subject</option><option value="psychology">Psychology</option><option value="commerce">Commerce</option><option value="management">Management</option><option value="english">English</option><option value="political-science">Political Science</option><option value="history">History</option><option value="economics">Economics</option><option value="computer-science">Computer Science and Applications</option><option value="sociology">Sociology</option><option value="law">Law</option><option value="most-probable">Most Probable Questions</option></select></div>
         <h2 class="section-title" id="set-section-title">Choose a subject to see its mock tests</h2>
         <div class="set-grid" id="set-grid"></div>
+        <section id="topic-section" hidden>
+          <h2 class="section-title">Topic practice</h2>
+          <p class="home-note">Short tests on one topic, drawn from verified questions only. Pick a topic below, choose a size and timed or untimed, and start. Topics still being verified show as "In review".</p>
+          <div id="topic-list"></div>
+          <div id="topic-detail" hidden></div>
+        </section>
         <section class="offline-section" id="offline-section">
           <h2 class="section-title">Offline tests</h2>
           <p class="home-note">Download a test while you're online, then take it anywhere — even with no connection. Your answers sync and get their verified score once you're back online. Offline results are never shown as verified scores, and they don't count toward the leaderboard until the server grades them.</p>
@@ -1353,6 +1379,11 @@ void main(){
         <div class="result-actions">
           <button type="button" class="retry" id="btn-retry">Retry this set</button>
           <button type="button" id="btn-home">Back to all mock tests</button>
+        </div>
+        <div id="weak-areas" hidden>
+          <h2 class="section-title">Let&rsquo;s Improve Your Weak Areas</h2>
+          <p class="home-note">Topics from this test where you scored below 60%. Practise one to lift it.</p>
+          <div id="weak-list"></div>
         </div>
         <h2 class="section-title" id="review-title">Review all 150 questions</h2>
         <div class="filter-row" id="filter-row">
@@ -1835,6 +1866,288 @@ void main(){
         }
       }
 
+      /* ---------- Topic practice (Stage 4, 2026-12-01) ----------
+         Short tests on one topic, drawn from HIGH-confidence questions
+         only (server-side, get_topic_questions). The section renders
+         ONLY after getTopicPools succeeds — until migration 021 runs the
+         RPCs return 404, the call fails, and the section stays hidden
+         while the rest of the home screen works exactly as before.
+         No difficulty picker in v1 (difficulty is NULL by design).
+         Topic tests are online-only and do NOT resume: no saved state
+         is written for them, so a topic test never overwrites a
+         resumable mock exam (see saveExamState). */
+      var TOPIC_SIZES = [5, 10, 15, 20, 25];
+      var TOPIC_LANG_KEY = 'cy-topic-lang-v1';
+      var topicPoolsCache = {}; /* subject -> pools array */
+      var topicPoolsLoading = {}; /* subject -> true while fetching */
+      var topicState = { subject: null, pools: null, selectedTopicId: null, selectedSubtopic: null, selectedSize: 10, timed: true };
+      var pendingTopicPreselect = null;
+      /* Language for topic tests, per subject. The exam-bar toggle is
+         hidden in topic mode (see updateExamLangToggle): switching
+         mid-test would re-fetch a newly sampled set of questions, so
+         the language is fixed at the start, chosen here in the picker. */
+      function getTopicLang(subject) {
+        if (HINDI_SUBJECTS.indexOf(subject) < 0) return 'en';
+        try {
+          var raw = store.get(TOPIC_LANG_KEY);
+          var o = raw ? JSON.parse(raw) : {};
+          return (o && o[subject] === 'hi') ? 'hi' : 'en';
+        } catch (e) { return 'en'; }
+      }
+      function setTopicLang(subject, lang) {
+        try {
+          var raw = store.get(TOPIC_LANG_KEY);
+          var o = raw ? JSON.parse(raw) : {};
+          o[subject] = (lang === 'hi') ? 'hi' : 'en';
+          store.set(TOPIC_LANG_KEY, JSON.stringify(o));
+        } catch (e) {}
+      }
+      function topicGroupLabel(pool) {
+        if (pool.paper === 'P1') return 'Paper 1 · Unit ' + pool.unit + ' · ' + (P1_UNITS[pool.unit] || '');
+        var subj = topicState.subject || 'psychology';
+        var units = P2_UNITS_BY_SUBJECT[subj] || P2_UNITS;
+        return 'Paper 2 · Unit ' + pool.unit + ' · ' + (units[pool.unit] || '');
+      }
+      function findTopicPool(topicId) {
+        if (!topicState.pools) return null;
+        for (var i = 0; i < topicState.pools.length; i++) {
+          if (topicState.pools[i].topic_id === topicId) return topicState.pools[i];
+        }
+        return null;
+      }
+      function topicPoolSize(pool, subtopic) {
+        if (!subtopic) return pool.high_count;
+        var subs = pool.subtopics || [];
+        for (var i = 0; i < subs.length; i++) {
+          if (subs[i].subtopic === subtopic) return subs[i].high_count;
+        }
+        return 0;
+      }
+      function maybePreselectTopic() {
+        if (!pendingTopicPreselect) return;
+        var t = pendingTopicPreselect;
+        pendingTopicPreselect = null;
+        selectTopic(t, true);
+      }
+      function loadTopicPools() {
+        var sec = $('topic-section');
+        if (!sec) return;
+        if (!currentSubject) { sec.hidden = true; return; }
+        var subj = currentSubject;
+        if (topicState.subject !== subj) {
+          topicState.selectedTopicId = null;
+          topicState.selectedSubtopic = null;
+        }
+        if (topicPoolsCache[subj]) {
+          topicState.subject = subj;
+          topicState.pools = topicPoolsCache[subj];
+          renderTopicList();
+          sec.hidden = false;
+          maybePreselectTopic();
+          return;
+        }
+        if (!window.CYSupa || !window.CYSupa.getTopicPools) { sec.hidden = true; return; }
+        if (topicPoolsLoading[subj]) return;
+        topicPoolsLoading[subj] = true;
+        window.CYSupa.getTopicPools(subj).then(function (res) {
+          topicPoolsLoading[subj] = false;
+          if (subj !== currentSubject) return; /* subject changed while loading */
+          if (!res || !res.ok || !res.pools) { sec.hidden = true; return; }
+          topicPoolsCache[subj] = res.pools;
+          topicState.subject = subj;
+          topicState.pools = res.pools;
+          renderTopicList();
+          sec.hidden = false;
+          maybePreselectTopic();
+        }).catch(function () { topicPoolsLoading[subj] = false; sec.hidden = true; });
+      }
+      function renderTopicList() {
+        var list = $('topic-list');
+        if (!list || !topicState.pools) return;
+        var detail = $('topic-detail');
+        if (detail && !topicState.selectedTopicId) { detail.hidden = true; detail.innerHTML = ''; }
+        var groups = [], byKey = {};
+        topicState.pools.forEach(function (p) {
+          var key = p.paper + ':' + p.unit;
+          if (!byKey[key]) { byKey[key] = { label: topicGroupLabel(p), topics: [] }; groups.push(byKey[key]); }
+          byKey[key].topics.push(p);
+        });
+        var html = '';
+        groups.forEach(function (g) {
+          html += '<h3 class="topic-group-title">' + esc(g.label) + '</h3><div class="set-grid">';
+          g.topics.forEach(function (p) {
+            /* A topic can only be practised when its verified pool covers
+               the smallest test size (5). Anything smaller shows as
+               "in review" — never padded with medium/low rows. */
+            var ready = p.high_count >= 5;
+            html += '<article class="set-card topic-card">' +
+              '<div class="top"><h3>' + esc(p.topic_name) + '</h3>' +
+              (ready ? '<span class="badge fresh">Ready</span>' : '<span class="badge locked">In review</span>') + '</div>' +
+              '<div class="meta">' + esc(topicGroupLabel(p)) + '</div>' +
+              (ready
+                ? '<div class="pool"><b>' + p.high_count + '</b> verified question' + (p.high_count === 1 ? '' : 's') + ' ready to practise</div>'
+                : '<div class="pool" style="color:var(--ink-soft)">No verified questions yet \u2014 this topic is still being checked.</div>') +
+              '<button type="button" class="start-btn" data-topic="' + esc(p.topic_id) + '"' + (ready ? '' : ' disabled') + '>' + (ready ? 'Practise this topic' : 'In review') + '</button>' +
+              '</article>';
+          });
+          html += '</div>';
+        });
+        if (!groups.length) html = '<p class="home-note">No topics listed for this subject yet.</p>';
+        list.innerHTML = html;
+        var btns = list.querySelectorAll('[data-topic]');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener('click', function () { selectTopic(this.getAttribute('data-topic'), true); });
+        }
+        if (topicState.selectedTopicId) renderTopicDetail(false);
+      }
+      function selectTopic(topicId, scroll) {
+        var pool = findTopicPool(topicId);
+        if (!pool || pool.high_count < 5) return;
+        topicState.selectedTopicId = topicId;
+        topicState.selectedSubtopic = null;
+        topicState.selectedSize = pool.high_count >= 10 ? 10 : 5;
+        topicState.timed = true;
+        renderTopicDetail(scroll);
+      }
+      function renderTopicDetail(scroll) {
+        var detail = $('topic-detail');
+        if (!detail) return;
+        var pool = findTopicPool(topicState.selectedTopicId);
+        if (!pool) { detail.hidden = true; detail.innerHTML = ''; return; }
+        var subj = topicState.subject;
+        var size = topicPoolSize(pool, topicState.selectedSubtopic);
+        var html = '<article class="set-card topic-detail"><div class="top"><h3>' + esc(pool.topic_name) + '</h3><span class="badge fresh">' + size + ' verified</span></div>' +
+          '<div class="meta">' + esc(topicGroupLabel(pool)) + (topicState.selectedSubtopic ? ' · ' + esc(topicState.selectedSubtopic) : '') + '</div>';
+        /* Subtopics (optional): only ones with a practicable verified pool
+           (>= 5, the smallest test size). A subtopic test never pads with
+           other subtopics' questions. */
+        var subs = (pool.subtopics || []).filter(function (s) { return s.high_count >= 5; });
+        if (subs.length) {
+          html += '<p class="row-label">Subtopic (optional)</p><div class="filter-row" id="topic-sub-row">' +
+            '<button type="button" data-sub="" class="' + (!topicState.selectedSubtopic ? 'on' : '') + '">Whole topic</button>';
+          subs.forEach(function (s) {
+            html += '<button type="button" data-sub="' + esc(s.subtopic) + '" class="' + (topicState.selectedSubtopic === s.subtopic ? 'on' : '') + '">' + esc(s.subtopic) + ' (' + s.high_count + ')</button>';
+          });
+          html += '</div>';
+        }
+        html += '<p class="row-label">Questions</p><div class="filter-row" id="topic-size-row">';
+        TOPIC_SIZES.forEach(function (n) {
+          /* A size is offered only when the verified pool covers it. */
+          html += '<button type="button" data-size="' + n + '" class="' + (topicState.selectedSize === n ? 'on' : '') + '"' + (size >= n ? '' : ' disabled') + '>' + n + '</button>';
+        });
+        html += '</div><p class="row-label">Timing</p><div class="filter-row" id="topic-time-row">' +
+          '<button type="button" data-timed="1" class="' + (topicState.timed ? 'on' : '') + '">Timed \u00b7 1 min per question</button>' +
+          '<button type="button" data-timed="0" class="' + (!topicState.timed ? 'on' : '') + '">Untimed</button></div>';
+        if (HINDI_SUBJECTS.indexOf(subj) >= 0) {
+          var lang = getTopicLang(subj);
+          html += '<p class="row-label">Language</p><div class="filter-row" id="topic-lang-row">' +
+            '<button type="button" data-tlang="en" class="' + (lang === 'en' ? 'on' : '') + '">English</button>' +
+            '<button type="button" data-tlang="hi" class="' + (lang === 'hi' ? 'on' : '') + '">हिंदी</button></div>';
+        }
+        html += '<button type="button" class="start-btn" id="topic-start-btn">Start topic test \u00b7 ' + topicState.selectedSize + ' questions' + (topicState.timed ? ' \u00b7 ' + topicState.selectedSize + ' min' : ' \u00b7 untimed') + '</button></article>';
+        detail.innerHTML = html;
+        detail.hidden = false;
+        var subBtns = detail.querySelectorAll('#topic-sub-row button');
+        for (var si = 0; si < subBtns.length; si++) {
+          subBtns[si].addEventListener('click', function () {
+            topicState.selectedSubtopic = this.getAttribute('data-sub') || null;
+            var np = topicPoolSize(pool, topicState.selectedSubtopic);
+            if (topicState.selectedSize > np) topicState.selectedSize = np >= 10 ? 10 : 5;
+            renderTopicDetail(false);
+          });
+        }
+        var sizeBtns = detail.querySelectorAll('#topic-size-row button');
+        for (var zi = 0; zi < sizeBtns.length; zi++) {
+          sizeBtns[zi].addEventListener('click', function () {
+            topicState.selectedSize = parseInt(this.getAttribute('data-size'), 10);
+            renderTopicDetail(false);
+          });
+        }
+        var timeBtns = detail.querySelectorAll('#topic-time-row button');
+        for (var ti = 0; ti < timeBtns.length; ti++) {
+          timeBtns[ti].addEventListener('click', function () {
+            topicState.timed = this.getAttribute('data-timed') === '1';
+            renderTopicDetail(false);
+          });
+        }
+        var langBtns = detail.querySelectorAll('#topic-lang-row button');
+        for (var gi = 0; gi < langBtns.length; gi++) {
+          langBtns[gi].addEventListener('click', function () {
+            setTopicLang(subj, this.getAttribute('data-tlang'));
+            renderTopicDetail(false);
+          });
+        }
+        var startBtn = $('topic-start-btn');
+        if (startBtn) startBtn.addEventListener('click', function () {
+          startTopicTest(subj, pool.topic_id, topicState.selectedSize, topicState.selectedSubtopic, topicState.timed);
+        });
+        if (scroll) safeScrollToEl(detail);
+      }
+      /* Deep-link into the topic picker with a topic pre-selected (used by
+         the "Start practice" buttons in the weak-areas section). */
+      function openTopicPractice(subject, topicId) {
+        currentSubject = subject;
+        pendingTopicPreselect = topicId;
+        try {
+          if (window.history && window.history.replaceState) {
+            var base = window.location.pathname || '/changexed/mock-tests/';
+            window.history.replaceState(null, '', base + '?subject=' + encodeURIComponent(subject) + '&topic=' + encodeURIComponent(topicId));
+          }
+        } catch (e) {}
+        renderHome();
+        showScreen('home');
+      }
+      function startTopicTest(subject, topicId, count, subtopic, timed) {
+        requireSignIn(function () { startTopicTestSignedIn(subject, topicId, count, subtopic, timed); });
+      }
+      function startTopicTestSignedIn(subject, topicId, count, subtopic, timed) {
+        if (!window.CYSupa || !window.CYSupa.getTopicQuestions) { showTopicLoadError('Topic practice is not available right now.'); return; }
+        /* Topic tests are online-only in v1: no offline package, no resume. */
+        if (window.CYOffline && !window.CYOffline.isOnline()) { showTopicLoadError('Topic practice needs an internet connection.'); return; }
+        var lang = getTopicLang(subject);
+        $('load-overlay').style.display = 'block';
+        $('load-msg').className = 'load-note';
+        $('load-msg').textContent = 'Loading topic questions…';
+        window.CYSupa.getTopicQuestions(subject, topicId, count, subtopic, lang).then(function (res) {
+          $('load-overlay').style.display = 'none';
+          if (res && res.signInRequired) { openSignInModal(); return; }
+          if (!res || !res.ok || !res.data || !res.data.questions || !res.data.questions.length) { showTopicLoadError('Could not load questions for this topic.'); return; }
+          var qs = res.data.questions;
+          TOTAL_Q = qs.length; TOTAL_TIME = qs.length * 60;
+          examStartedAt = Date.now();
+          examLimit = timed ? TOTAL_TIME : 0;
+          exam = {
+            mode: 'topic', subject: subject, setNum: null,
+            topicId: topicId, topicName: res.data.topic_name || '', topicSubtopic: subtopic || null,
+            qs: qs, maxMarks: qs.length, p1Count: qs.length,
+            answers: new Array(qs.length).fill(-1),
+            marked: new Array(qs.length).fill(false),
+            cur: 0, finished: false,
+            endAt: timed ? Date.now() + TOTAL_TIME * 1000 : null,
+            timerId: null, timed: !!timed,
+            offline: false, packageMd5: null,
+            lang: lang,
+            clientKey: (window.CYSupa && window.CYSupa._clientKey) ? window.CYSupa._clientKey() : ('k-' + Date.now().toString(36)),
+            startedAt: Date.now(),
+            qTimes: new Array(qs.length).fill(null), qViewAt: null, qViewIdx: null
+          };
+          $('offline-pill').hidden = true;
+          $('exam-set-name').textContent = exam.topicName + ' · Topic practice';
+          updateExamLangToggle();
+          buildPalette();
+          showScreen('exam');
+          renderQuestion();
+          startTimer();
+        }).catch(function () { $('load-overlay').style.display = 'none'; showTopicLoadError('Could not load questions for this topic.'); });
+      }
+      function showTopicLoadError(msg) {
+        $('load-overlay').style.display = 'block';
+        $('load-msg').className = 'err-note';
+        $('load-msg').innerHTML = esc(msg) +
+          '<br><br><button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
+        $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
+      }
+
       /* ---------- Screen switching ---------- */
       function showScreen(name) {
         /* Leaving the exam always exits Focus Mode, or the results/home
@@ -1843,6 +2156,9 @@ void main(){
            this safe if it ever moves scope. */
         if (name !== 'exam' && typeof setFocusMode === 'function') { try { setFocusMode(false); } catch (e) {} }
         try { document.body.classList.toggle('exam-active', name === 'exam'); } catch (e) {}
+        /* Topic mode hides the Paper 1/2 tabs (a topic test is one flat
+           list); the class is cleared whenever the exam screen is left. */
+        try { document.body.classList.toggle('topic-mode', name === 'exam' && !!(exam && exam.mode === 'topic')); } catch (e) {}
         var screens = ['home', 'exam', 'results'];
         for (var i = 0; i < screens.length; i++) {
           $('screen-' + screens[i]).className = 'screen' + (screens[i] === name ? ' active' : '');
@@ -1859,6 +2175,8 @@ void main(){
         if (!currentSubject) {
           if (title) title.textContent = 'Choose a subject to see its mock tests';
           $('set-grid').innerHTML = '<p class="home-note" style="grid-column: 1 / -1;">Pick a subject from the dropdown above \u2014 its mock tests will appear here.</p>';
+          var ts0 = $('topic-section');
+          if (ts0) ts0.hidden = true;
           return;
         }
         var cfg = subjectConfig(currentSubject);
@@ -1915,6 +2233,7 @@ void main(){
         if (discardBtn) discardBtn.addEventListener('click', function () { clearSavedExam(); renderHome(); });
         wireDownloadButtons();
         renderOfflineSection();
+        loadTopicPools();
       }
 
       /* ---------- Offline downloads + sync (2026-11-25) ----------
@@ -2141,16 +2460,17 @@ void main(){
           examStartedAt = Date.now();
           examLimit = TOTAL_TIME;
           exam = {
-            subject: currentSubject, setNum: n, qs: qs, maxMarks: cfg.totalQ * 2, p1Count: cfg.p1Count,
+            mode: 'mock', subject: currentSubject, setNum: n, qs: qs, maxMarks: cfg.totalQ * 2, p1Count: cfg.p1Count,
             answers: new Array(TOTAL_Q).fill(-1),
             marked: new Array(TOTAL_Q).fill(false),
             cur: 0, finished: false,
             endAt: Date.now() + TOTAL_TIME * 1000,
-            timerId: null,
+            timerId: null, timed: true,
             offline: !!pkg, packageMd5: (pkg && pkg.package_md5) || null,
             lang: lang,
             clientKey: (window.CYSupa && window.CYSupa._clientKey) ? window.CYSupa._clientKey() : ('k-' + Date.now().toString(36)),
-            startedAt: Date.now()
+            startedAt: Date.now(),
+            qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = !pkg;
           $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
@@ -2183,16 +2503,17 @@ void main(){
           examStartedAt = Date.now();
           examLimit = TOTAL_TIME;
           exam = {
-            subject: currentSubject, setNum: n, qs: pkg.questions, maxMarks: cfg.totalQ * 2, p1Count: cfg.p1Count,
+            mode: 'mock', subject: currentSubject, setNum: n, qs: pkg.questions, maxMarks: cfg.totalQ * 2, p1Count: cfg.p1Count,
             answers: new Array(TOTAL_Q).fill(-1),
             marked: new Array(TOTAL_Q).fill(false),
             cur: 0, finished: false,
             endAt: Date.now() + TOTAL_TIME * 1000,
-            timerId: null,
+            timerId: null, timed: true,
             offline: true, packageMd5: pkg.package_md5,
             lang: 'en', /* offline packages are English-only in the pilot */
             clientKey: window.CYOffline.uuid(),
-            startedAt: Date.now()
+            startedAt: Date.now(),
+            qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = false;
           $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
@@ -2226,10 +2547,31 @@ void main(){
          re-fetches the set in the other language; answers are option
          indices, so they survive the switch untouched. A failed switch
          leaves the current questions in place and shows a toast. */
+      /* ---------- Per-question time (Stage 4) ----------
+         Seconds spent on each question, from the device clock —
+         approximate, never a grading input. Capped at 600s per question
+         so idle time does not inflate it; null for never-viewed. Sent
+         as p_times with mock submits (7-arg overload) and topic
+         submits. recordQTime() banks the time on the question being
+         left; renderQuestion() starts the clock on the new one. */
+      function recordQTime() {
+        if (!exam || exam.qViewAt == null || exam.qViewIdx == null) return;
+        if (!exam.qTimes) exam.qTimes = new Array(TOTAL_Q).fill(null);
+        var spent = Math.round((Date.now() - exam.qViewAt) / 1000);
+        if (spent < 0) spent = 0;
+        if (spent > 600) spent = 600;
+        var i = exam.qViewIdx;
+        if (i >= 0 && i < TOTAL_Q) exam.qTimes[i] = (exam.qTimes[i] || 0) + spent;
+        exam.qViewAt = null;
+      }
+
       function updateExamLangToggle() {
         var t = $('exam-lang-toggle');
         if (!t) return;
-        var show = !!(exam && hindiAvailable(exam.subject, exam.setNum) && !exam.offline);
+        /* Topic tests: the language is fixed at the start (chosen in the
+           topic picker). Switching mid-test would re-fetch a newly
+           sampled set of questions, so the toggle stays hidden here. */
+        var show = !!(exam && exam.mode !== 'topic' && hindiAvailable(exam.subject, exam.setNum) && !exam.offline);
         t.hidden = !show;
         if (!show) return;
         var btns = t.querySelectorAll('button');
@@ -2238,7 +2580,7 @@ void main(){
         }
       }
       function switchExamLang(lang) {
-        if (!exam || exam.finished) return;
+        if (!exam || exam.finished || exam.mode === 'topic') return;
         lang = (lang === 'hi') ? 'hi' : 'en';
         if (lang === exam.lang) return;
         if (exam.offline || (window.CYOffline && !window.CYOffline.isOnline())) { toast('Switching language needs an internet connection.'); return; }
@@ -2280,8 +2622,17 @@ void main(){
       }
       function tickTimer() {
         if (!exam || exam.finished) return;
-        var left = timeLeft();
         var el = $('timer');
+        if (exam.mode === 'topic' && !exam.timed) {
+          /* Untimed topic test: count UP from the start; no deadline,
+             no auto-submit, no low-time state. */
+          el.textContent = fmtClock(Math.round((Date.now() - examStartedAt) / 1000));
+          el.className = 'timer';
+          el.setAttribute('aria-label', 'Time elapsed');
+          return;
+        }
+        el.setAttribute('aria-label', 'Time remaining');
+        var left = timeLeft();
         el.textContent = fmtClock(left);
         if (left <= 600) el.className = 'timer low'; else el.className = 'timer';
         if (left <= 0) finishExam(true);
@@ -2291,7 +2642,7 @@ void main(){
       function buildPalette() {
         var html = '';
         for (var i = 0; i < TOTAL_Q; i++) {
-          if (i === 0) html += '<div class="pal-sep">PAPER 1 · 1–' + exam.p1Count + '</div>';
+          if (i === 0) html += '<div class="pal-sep">' + (exam.mode === 'topic' ? 'TOPIC · 1–' + TOTAL_Q : 'PAPER 1 · 1–' + exam.p1Count) + '</div>';
           if (i === exam.p1Count) html += '<div class="pal-sep">PAPER 2 · ' + (exam.p1Count + 1) + '–' + TOTAL_Q + '</div>';
           html += '<button type="button" class="pal-btn" data-q="' + i + '">' + (i + 1) + '</button>';
         }
@@ -2361,6 +2712,10 @@ void main(){
       function renderQuestion() {
         if (!exam) return;
         var i = exam.cur, q = exam.qs[i];
+        /* Per-question clock: bank the time on the question being left
+           (if any) and start the clock on this one. Re-rendering the
+           SAME question (e.g. a language switch) does not reset it. */
+        if (exam.qViewIdx !== i) { recordQTime(); exam.qViewIdx = i; exam.qViewAt = Date.now(); }
         $('q-num').textContent = 'Question ' + (i + 1) + ' of ' + TOTAL_Q;
         $('q-paper').textContent = q.paper === 'P1' ? 'Paper 1 · General' : 'Paper 2 · ' + SUBJECT_NAMES[exam.subject];
         $('q-unit').textContent = unitLabel(q);
@@ -2410,6 +2765,10 @@ void main(){
       var SAVED_EXAM_KEY = 'cy-mock-exam-v1';
       function saveExamState() {
         if (!exam || exam.finished) return;
+        /* Topic tests do not resume (Stage 4 decision): no saved state is
+           written for them, so a topic test never overwrites a resumable
+           mock exam, and quitting one simply discards it. */
+        if (exam.mode === 'topic') return;
         try {
           store.set(SAVED_EXAM_KEY, JSON.stringify({
             subject: exam.subject, setNum: exam.setNum, answers: exam.answers,
@@ -2461,14 +2820,17 @@ void main(){
           examStartedAt = Date.now();
           examLimit = Math.max(1, Math.round((saved.endAt - Date.now()) / 1000));
           exam = {
-            subject: saved.subject, setNum: saved.setNum, qs: qs, maxMarks: saved.maxMarks, p1Count: saved.p1Count,
+            mode: 'mock', subject: saved.subject, setNum: saved.setNum, qs: qs, maxMarks: saved.maxMarks, p1Count: saved.p1Count,
             answers: saved.answers, marked: saved.marked || new Array(TOTAL_Q).fill(false),
             cur: saved.cur || 0, finished: false,
-            endAt: saved.endAt, timerId: null,
+            endAt: saved.endAt, timerId: null, timed: true,
             offline: !!(pkg || saved.offline), packageMd5: (pkg && pkg.package_md5) || saved.packageMd5 || null,
             lang: pkg ? 'en' : lang,
             clientKey: saved.clientKey || (window.CYOffline ? window.CYOffline.uuid() : ('k-' + Date.now().toString(36))),
-            startedAt: Date.now()
+            startedAt: Date.now(),
+            /* Per-question times restart on resume: only the resumed
+               session's timings are sent (earlier timings are lost). */
+            qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = !(pkg || saved.offline);
           $('exam-set-name').textContent = 'Mock Test ' + saved.setNum + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
@@ -2483,10 +2845,18 @@ void main(){
       function openSubmit() {
         if (!exam || exam.finished) return;
         var c = counts();
+        $('submit-title').textContent = exam.mode === 'topic' ? 'Submit this topic test?' : 'Submit this mock test?';
         $('m-attempted').textContent = c.attempted;
         $('m-not').textContent = c.not;
         $('m-marked').textContent = c.marked;
-        $('m-time').textContent = fmtClock(timeLeft());
+        var mTimeLbl = $('m-time').previousElementSibling;
+        if (exam.mode === 'topic' && !exam.timed) {
+          $('m-time').textContent = fmtDur(Math.round((Date.now() - examStartedAt) / 1000));
+          if (mTimeLbl) mTimeLbl.textContent = 'Time taken';
+        } else {
+          $('m-time').textContent = fmtClock(timeLeft());
+          if (mTimeLbl) mTimeLbl.textContent = 'Time left';
+        }
         $('submit-modal').className = 'modal-back open';
       }
       function closeSubmit() { $('submit-modal').className = 'modal-back'; }
@@ -2502,17 +2872,23 @@ void main(){
         if (!exam || exam.finished) return;
         stopTimer();
         closeSubmit();
-        var taken = TOTAL_TIME - timeLeft();
+        recordQTime();
+        var taken = (exam.mode === 'topic' && !exam.timed)
+          ? Math.round((Date.now() - examStartedAt) / 1000)
+          : TOTAL_TIME - timeLeft();
         var answers = exam.answers.slice();
         var subject = exam.subject, setNum = exam.setNum;
         var maxMarks = exam.maxMarks, p1Count = exam.p1Count, totalQ = TOTAL_Q;
+        /* Topic test: server-side grading via submit_topic_attempt
+           (questions keyed by set_number + question_index). */
+        if (exam.mode === 'topic') { finishTopicExam(auto, taken, answers); return; }
         /* Offline (2026-11-25): no local grading — the attempt is saved as
            pending and syncs for server grading when the connection
            returns. The client key is stable across resume, so a retry
            never creates a duplicate attempt. */
         if (exam.offline) { finishOfflineExam(auto, taken, answers); return; }
         if (!window.CYSupa || !window.CYSupa.submitMockAttempt) { showGradeError(auto); return; }
-        window.CYSupa.submitMockAttempt(subject, setNum, answers, taken, exam.clientKey, exam.lang).then(function (res) {
+        window.CYSupa.submitMockAttempt(subject, setNum, answers, taken, exam.clientKey, exam.lang, exam.qTimes ? exam.qTimes.slice() : null).then(function (res) {
           /* Session expired mid-exam (login-only): open sign-in and keep
              the grade-error overlay, so the user can sign in and retry —
              answers are preserved, the exam is not marked finished. */
@@ -2521,8 +2897,39 @@ void main(){
           var r = res.result;
           exam.finished = true;
           clearSavedExam();
-          lastResult = { subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
+          lastResult = { kind: 'mock', subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
           saveBest(subject, setNum, r.score, r.pct);
+          renderResults();
+          showScreen('results');
+        }).catch(function () { showGradeError(auto); });
+      }
+      /* ---------- Topic submit / grade (Stage 4) ----------
+         Same server-side pattern as a mock: answers + the questions'
+         (set_number, question_index) keys go to submit_topic_attempt,
+         which grades against the server-held keys and returns the score
+         + the full review + the topic's running totals. If the server
+         call fails, the exam is NOT marked finished and the user can
+         retry — their answers are preserved. */
+      function finishTopicExam(auto, taken, answers) {
+        var subject = exam.subject, topicId = exam.topicId, topicName = exam.topicName;
+        var subtopic = exam.topicSubtopic, timed = exam.timed, count = TOTAL_Q;
+        var keys = exam.qs.map(function (q) { return { set_number: q.set_number, question_index: q.question_index }; });
+        var times = exam.qTimes ? exam.qTimes.slice() : null;
+        var lang = exam.lang || 'en';
+        if (!window.CYSupa || !window.CYSupa.submitTopicAttempt) { showGradeError(auto); return; }
+        window.CYSupa.submitTopicAttempt(subject, topicId, keys, answers, taken, exam.clientKey, timed, lang, times).then(function (res) {
+          if (res && res.signInRequired) { openSignInModal(); showGradeError(auto); return; }
+          if (!res || !res.ok || !res.result || !res.result.questions) { showGradeError(auto); return; }
+          var r = res.result;
+          exam.finished = true;
+          lastResult = {
+            kind: 'topic', subject: subject, topicId: topicId, topicName: topicName,
+            topicSubtopic: subtopic, count: count, timed: timed, lang: lang,
+            qs: r.questions, answers: answers, total: r.score, pct: r.pct,
+            maxMarks: count, totalQ: count, taken: r.duration_seconds,
+            correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto,
+            topicAttempted: r.topic_attempted, topicCorrect: r.topic_correct
+          };
           renderResults();
           showScreen('results');
         }).catch(function () { showGradeError(auto); });
@@ -2595,6 +3002,30 @@ void main(){
       function renderResults() {
         var r = lastResult;
         $('filter-row').style.display = '';
+        if (r.kind === 'topic') {
+          $('res-set-name').textContent = r.topicName + ' · Topic practice' + (r.topicSubtopic ? ' · ' + r.topicSubtopic : '') + (r.lang === 'hi' ? ' · हिंदी' : '') + (r.auto ? ' · Time up — auto-submitted' : '');
+          $('res-score').textContent = r.total;
+          $('res-max').textContent = ' / ' + r.totalQ;
+          $('review-title').textContent = 'Review all ' + r.totalQ + ' questions';
+          $('res-pct').textContent = r.pct + '%';
+          $('res-msg').textContent = resultMessage(r.pct);
+          $('res-p1').textContent = r.correct + ' / ' + r.totalQ;
+          $('res-p1').nextElementSibling.textContent = 'Correct in this test';
+          $('res-p2').textContent = r.topicCorrect + ' / ' + r.topicAttempted;
+          $('res-p2').nextElementSibling.textContent = 'Correct in this topic (all attempts)';
+          $('res-time').textContent = fmtDur(r.taken);
+          $('res-correct').textContent = r.correct;
+          $('res-wrong').textContent = r.wrong;
+          $('res-skipped').textContent = r.skipped;
+          $('btn-retry').textContent = 'Retry this topic';
+          $('weak-areas').hidden = true;
+          renderReview('all');
+          var tfbtns = $('filter-row').querySelectorAll('button');
+          for (var ti = 0; ti < tfbtns.length; ti++) {
+            tfbtns[ti].className = tfbtns[ti].getAttribute('data-filter') === 'all' ? 'on' : '';
+          }
+          return;
+        }
         $('res-set-name').textContent = 'Mock Test ' + r.setNum + ' · ' + SUBJECT_NAMES[r.subject] + (r.lang === 'hi' ? ' · हिंदी' : '') + (r.auto ? ' · Time up — auto-submitted' : ' · Result');
         $('res-score').textContent = r.total;
         $('res-max').textContent = ' / ' + r.maxMarks;
@@ -2602,16 +3033,79 @@ void main(){
         $('res-pct').textContent = r.pct + '%';
         $('res-msg').textContent = resultMessage(r.pct);
         $('res-p1').textContent = r.p1 + ' / ' + r.p1Max;
+        $('res-p1').nextElementSibling.textContent = 'Paper 1 score';
         $('res-p2').textContent = r.p2 + ' / ' + r.p2Max;
+        $('res-p2').nextElementSibling.textContent = 'Paper 2 score';
         $('res-time').textContent = fmtDur(r.taken);
         $('res-correct').textContent = r.correct;
         $('res-wrong').textContent = r.wrong;
         $('res-skipped').textContent = r.skipped;
+        $('btn-retry').textContent = 'Retry this set';
         renderReview('all');
         var fbtns = $('filter-row').querySelectorAll('button');
         for (var i = 0; i < fbtns.length; i++) {
           fbtns[i].className = fbtns[i].getAttribute('data-filter') === 'all' ? 'on' : '';
         }
+        renderWeakAreas(r);
+      }
+
+      /* ---------- "Let's Improve Your Weak Areas" (Stage 4) ----------
+         Attempt-local only: the mock review just graded is joined to the
+         set's classifications by question_index, per-topic accuracy for
+         THIS attempt is computed, and topics below 60% (over answered
+         questions) are listed with a Start Practice button that deep-links
+         into the topic picker. No status labels, no recommendations, no
+         dashboard view — the threshold engine is Stage 6. A failed
+         classifications fetch leaves the section hidden; results never
+         break on it. */
+      function renderWeakAreas(r) {
+        var box = $('weak-areas'), list = $('weak-list');
+        if (!box || !list) return;
+        box.hidden = true;
+        list.innerHTML = '';
+        if (!window.CYSupa || !window.CYSupa.getSetClassifications) return;
+        if (!r.qs || !r.answers) return;
+        window.CYSupa.getSetClassifications(r.subject, r.setNum).then(function (res) {
+          if (!res || !res.ok || !res.rows) return;
+          var byTopic = {};
+          for (var i = 0; i < r.qs.length; i++) {
+            var row = (i < res.rows.length && res.rows[i].question_index === i) ? res.rows[i] : null;
+            if (!row) {
+              for (var j = 0; j < res.rows.length; j++) {
+                if (res.rows[j].question_index === i) { row = res.rows[j]; break; }
+              }
+            }
+            if (!row || !row.topic_id) continue; /* no verified topic: nothing to practise */
+            var t = byTopic[row.topic_id];
+            if (!t) t = byTopic[row.topic_id] = { id: row.topic_id, name: row.topic || 'Topic', answered: 0, correct: 0, paper: r.qs[i].paper, unit: r.qs[i].unit };
+            var a = r.answers[i];
+            if (a == null || a < 0) continue; /* skipped: not judged */
+            t.answered++;
+            if (a === r.qs[i].ans) t.correct++;
+          }
+          var weak = [];
+          for (var id in byTopic) {
+            var w = byTopic[id];
+            if (w.answered >= 1) {
+              w.pct = Math.round(w.correct / w.answered * 1000) / 10;
+              if (w.pct < 60) weak.push(w);
+            }
+          }
+          if (!weak.length) return;
+          weak.sort(function (a, b) { return a.pct - b.pct; });
+          var html = '';
+          weak.forEach(function (w) {
+            html += '<article class="offline-card weak-row"><div class="top"><h3>' + esc(w.name) + '</h3><span class="badge locked">' + w.pct + '% · ' + w.answered + ' answered</span></div>' +
+              '<div class="meta">' + (w.paper === 'P1' ? 'Paper 1' : 'Paper 2') + ' · Unit ' + esc(w.unit) + '</div>' +
+              '<div class="row"><button type="button" class="dl-btn" data-weak-topic="' + esc(w.id) + '">Start practice</button></div></article>';
+          });
+          list.innerHTML = html;
+          var btns = list.querySelectorAll('[data-weak-topic]');
+          for (var k = 0; k < btns.length; k++) {
+            btns[k].addEventListener('click', function () { openTopicPractice(r.subject, this.getAttribute('data-weak-topic')); });
+          }
+          box.hidden = false;
+        }).catch(function () {});
       }
 
       function renderReview(filter) {
@@ -2700,9 +3194,18 @@ void main(){
       });
       $('btn-clear').addEventListener('click', function () { if (exam) { exam.answers[exam.cur] = -1; saveExamState(); renderQuestion(); } });
       /* Quit test: confirm, then discard the in-progress attempt (the saved
-         answers are kept on the device, so the test can be resumed later). */
+         answers are kept on the device, so the test can be resumed later).
+         Topic tests do not resume: quitting one loses its answers. */
       var quitBtn = $('btn-quit');
-      if (quitBtn) quitBtn.addEventListener('click', function () { if (exam && !exam.finished) $('quit-modal').className = 'modal-back open'; });
+      if (quitBtn) quitBtn.addEventListener('click', function () {
+        if (exam && !exam.finished) {
+          var qp = $('quit-modal').querySelector('p');
+          if (qp) qp.textContent = exam.mode === 'topic'
+            ? 'Quitting ends this topic test without a score. Topic tests cannot be resumed \u2014 your answers so far will be lost.'
+            : 'Your answers so far are saved on this device, so you can resume this test later. Quitting now ends this attempt without a score.';
+          $('quit-modal').className = 'modal-back open';
+        }
+      });
       var quitCancel = $('quit-cancel');
       if (quitCancel) quitCancel.addEventListener('click', function () { $('quit-modal').className = 'modal-back'; });
       var quitConfirm = $('quit-confirm');
@@ -2723,7 +3226,15 @@ void main(){
       $('submit-open').addEventListener('click', openSubmit);
       $('submit-cancel').addEventListener('click', closeSubmit);
       $('submit-confirm').addEventListener('click', function () { finishExam(false); });
-      $('btn-retry').addEventListener('click', function () { if (lastResult) { currentSubject = lastResult.subject; startSet(lastResult.setNum); } });
+      $('btn-retry').addEventListener('click', function () {
+        if (!lastResult) return;
+        if (lastResult.kind === 'topic') {
+          currentSubject = lastResult.subject;
+          startTopicTest(lastResult.subject, lastResult.topicId, lastResult.count, lastResult.topicSubtopic, lastResult.timed);
+          return;
+        }
+        currentSubject = lastResult.subject; startSet(lastResult.setNum);
+      });
       $('btn-home').addEventListener('click', function () { renderHome(); showScreen('home'); });
       var fbtns = $('filter-row').querySelectorAll('button');
       for (var i = 0; i < fbtns.length; i++) {
@@ -2766,6 +3277,19 @@ void main(){
             if (SUBJECTS[deepI].slug === deepSubj) { currentSubject = deepSubj; break; }
           }
         }
+        /* Topic deep link: ?subject=<slug>&topic=<topic_id> pre-selects a
+           topic in the picker (used by the weak-areas Start Practice
+           buttons). Applied once the pools load. */
+        try {
+          var deepTopic = null;
+          if (window.URLSearchParams) {
+            deepTopic = new URLSearchParams(window.location.search).get('topic');
+          } else if (window.location.search) {
+            var deepT = window.location.search.match(/[?&]topic=([^&#]*)/);
+            if (deepT) deepTopic = decodeURIComponent(deepT[1]);
+          }
+          if (deepTopic && currentSubject) pendingTopicPreselect = deepTopic;
+        } catch (e) {}
       } catch (e) {}
       /* Offline (2026-11-25): cache the app shell for offline opening,
          sync pending attempts whenever the connection returns, and wire
