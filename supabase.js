@@ -246,26 +246,146 @@
       } catch (e) {}
       return "k-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e9).toString(36);
     },
-    submitMockAttempt: function (subject, setNumber, answers, durationSeconds, clientKey, lang) {
+    submitMockAttempt: function (subject, setNumber, answers, durationSeconds, clientKey, lang, times) {
       return loadClient().then(function (c) {
         if (!c) return { ok: false, error: "no-client" };
-        /* lang localises ONLY the returned review (migration 018); grading
-           is language-free. p_lang is sent only for 'hi', so existing calls
-           keep the exact 5-parameter shape. */
-        var params = {
-          p_subject: subject, p_set_number: setNumber,
-          p_answers: answers, p_duration_seconds: durationSeconds,
-          p_client_key: clientKey || api._clientKey()
-        };
-        if (lang === "hi") params.p_lang = "hi";
-        return c.rpc("submit_mock_attempt", params).then(function (r) {
+        /* Stage 4 (migration 021): always call the 7-arg overload, sending
+           p_lang ('en'|'hi') and p_times (per-question seconds, or null).
+           If the 7-arg function does not exist yet (migration not run —
+           PostgREST answers PGRST202 / "Could not find the function"),
+           fall back to the legacy shape: 5-arg for English, 6-arg for
+           Hindi, so mock submits keep working before the migration runs.
+           The same client key is reused, so idempotency is preserved. */
+        var key = clientKey || api._clientKey();
+        var lang7 = (lang === "hi") ? "hi" : "en";
+        function submitResult(r) {
           if (r.error) {
             var msg = String(r.error.message || r.error);
             if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
             return { ok: false, error: msg };
           }
           return { ok: true, result: r.data };
+        }
+        function legacySubmit() {
+          var params = {
+            p_subject: subject, p_set_number: setNumber,
+            p_answers: answers, p_duration_seconds: durationSeconds,
+            p_client_key: key
+          };
+          if (lang === "hi") params.p_lang = "hi";
+          return c.rpc("submit_mock_attempt", params).then(submitResult);
+        }
+        return c.rpc("submit_mock_attempt", {
+          p_subject: subject, p_set_number: setNumber,
+          p_answers: answers, p_duration_seconds: durationSeconds,
+          p_client_key: key, p_lang: lang7, p_times: (times || null)
+        }).then(function (r) {
+          if (r.error) {
+            var msg = String(r.error.message || r.error);
+            var code = String((r.error && r.error.code) || "");
+            if (/PGRST202/i.test(code) || /PGRST202/i.test(msg) || /could not find the function/i.test(msg)) {
+              return legacySubmit();
+            }
+            return submitResult(r);
+          }
+          return { ok: true, result: r.data };
         }).catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
+    /* ---------- Topic practice (Stage 4, migration 021) ----------
+       Topic-wise tests draw HIGH-confidence questions only, from the
+       server (get_topic_questions strips ans/why like get_question_set).
+       All three RPCs require sign-in; anonymous callers get
+       'sign-in required'. Until migration 021 runs, the RPCs return
+       404 and the mock app keeps the topic section hidden. */
+    getTopicPools: function (subject) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.rpc("get_topic_pools", { p_subject: subject })
+          .then(function (r) {
+            if (r.error) {
+              var msg = String(r.error.message || "");
+              if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
+              return { ok: false, error: msg };
+            }
+            return { ok: true, pools: r.data || [] };
+          })
+          .catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
+    /* p_difficulty is accepted server-side but ignored in v1 (difficulty
+       is NULL by design); the client sends null and offers no picker. */
+    getTopicQuestions: function (subject, topicId, count, subtopic, lang) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.rpc("get_topic_questions", {
+          p_subject: subject, p_topic_id: topicId, p_count: count,
+          p_difficulty: null, p_lang: (lang === "hi") ? "hi" : "en",
+          p_subtopic: subtopic || null
+        }).then(function (r) {
+          if (r.error) {
+            var msg = String(r.error.message || "");
+            if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
+            return { ok: false, error: msg };
+          }
+          return { ok: true, data: r.data };
+        }).catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
+    submitTopicAttempt: function (subject, topicId, questions, answers, durationSeconds, clientKey, timed, lang, times) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.rpc("submit_topic_attempt", {
+          p_subject: subject, p_topic_id: topicId,
+          p_questions: questions, p_answers: answers,
+          p_duration_seconds: durationSeconds,
+          p_client_key: clientKey || api._clientKey(),
+          p_timed: !!timed, p_lang: (lang === "hi") ? "hi" : "en",
+          p_times: (times || null)
+        }).then(function (r) {
+          if (r.error) {
+            var msg = String(r.error.message || "");
+            if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
+            return { ok: false, error: msg };
+          }
+          return { ok: true, result: r.data };
+        }).catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
+    /* Stage 5: the caller's own rollup rows for one subject (whole-topic
+       and subtopic rows). The client shows whole-topic accuracy on the
+       topic cards; the dashboard (Stage 8) reads the same rows. */
+    getMyTopicPerformance: function (subject) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.rpc("get_my_topic_performance", { p_subject: subject })
+          .then(function (r) {
+            if (r.error) {
+              var msg = String(r.error.message || "");
+              if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
+              return { ok: false, error: msg };
+            }
+            return { ok: true, rows: r.data || [] };
+          })
+          .catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
+    /* Classifications for one set (Stage 4 weak-areas join): the client
+       joins the graded mock review to these rows by question_index to
+       compute per-topic accuracy for the attempt just taken. Authenticated
+       read policy; returns [] on any error so results never break. */
+    getSetClassifications: function (subject, setNumber) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.from("topic_classifications")
+          .select("subject_slug,set_no,question_index,topic_id,topic,subtopic,question_type")
+          .eq("subject_slug", subject).eq("set_no", setNumber)
+          .order("question_index", { ascending: true })
+          .then(function (r) {
+            if (r.error) return { ok: false, error: String(r.error.message || r.error) };
+            return { ok: true, rows: r.data || [] };
+          })
+          .catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
       });
     },
     /* ---------- Offline packages (2026-11-25) ----------
