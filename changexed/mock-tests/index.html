@@ -1976,10 +1976,11 @@ void main(){
         groups.forEach(function (g) {
           html += '<h3 class="topic-group-title">' + esc(g.label) + '</h3><div class="set-grid">';
           g.topics.forEach(function (p) {
-            /* A topic can only be practised when its verified pool covers
-               the smallest test size (5). Anything smaller shows as
-               "in review" — never padded with medium/low rows. */
-            var ready = p.high_count >= 5;
+            /* A topic can only be practised when its verified pool holds
+               at least 10 high-confidence questions (the Stage 4 launch
+               rule). Anything smaller shows as "in review" — never
+               padded with medium/low rows. */
+            var ready = p.high_count >= 10;
             html += '<article class="set-card topic-card">' +
               '<div class="top"><h3>' + esc(p.topic_name) + '</h3>' +
               (ready ? '<span class="badge fresh">Ready</span>' : '<span class="badge locked">In review</span>') + '</div>' +
@@ -2002,10 +2003,10 @@ void main(){
       }
       function selectTopic(topicId, scroll) {
         var pool = findTopicPool(topicId);
-        if (!pool || pool.high_count < 5) return;
+        if (!pool || pool.high_count < 10) return;
         topicState.selectedTopicId = topicId;
         topicState.selectedSubtopic = null;
-        topicState.selectedSize = pool.high_count >= 10 ? 10 : 5;
+        topicState.selectedSize = 10;
         topicState.timed = true;
         renderTopicDetail(scroll);
       }
