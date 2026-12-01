@@ -648,7 +648,13 @@ body.exam-active { padding-top: 0; }
   html[data-theme="light"] .chip.src { color: #6d28d9; }
   html[data-theme="light"] .exam-actions .next-btn { background: #7C3AED; border-color: #7C3AED; color: #ffffff; }
   html[data-theme="light"] .exam-actions .next-btn:hover { background: #6D28D9; border-color: #6D28D9; }
-  html[data-theme="light"] .modal { background: #0F172A; border-color: rgba(255, 255, 255, 0.12); }
+  /* The modal card stays dark in light theme too, so its text must use
+     the dark theme's light tokens — otherwise the title, body, stat
+     rows and the "Keep writing" button are dark-on-dark (2026-12-01). */
+  html[data-theme="light"] .modal { background: #0F172A; border-color: rgba(255, 255, 255, 0.12); color: #ffffff; }
+  html[data-theme="light"] .modal p { color: #a1a1aa; }
+  html[data-theme="light"] .stat-row { background: rgba(255, 255, 255, 0.06); }
+  html[data-theme="light"] .modal .row button { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.09); color: #ffffff; }
   html[data-theme="light"] .modal .row .confirm { background: #7C3AED; border-color: #7C3AED; color: #ffffff; }
   html[data-theme="light"] .modal .row .confirm:hover { background: #6D28D9; border-color: #6D28D9; }
   html[data-theme="light"] .result-hero { background: #ffffff; color: #111111; }
@@ -3019,7 +3025,7 @@ void main(){
           $('res-wrong').textContent = r.wrong;
           $('res-skipped').textContent = r.skipped;
           $('btn-retry').textContent = 'Retry this topic';
-          $('weak-areas').hidden = true;
+          renderTopicWeakArea(r);
           renderReview('all');
           var tfbtns = $('filter-row').querySelectorAll('button');
           for (var ti = 0; ti < tfbtns.length; ti++) {
@@ -3048,6 +3054,31 @@ void main(){
           fbtns[i].className = fbtns[i].getAttribute('data-filter') === 'all' ? 'on' : '';
         }
         renderWeakAreas(r);
+      }
+
+      /* ---------- Weak area on a TOPIC result (Stage 4) ----------
+         A topic test has no setNum, so the mock flow's per-set
+         classification join cannot run here. The topic just taken IS
+         the unit: if the user scored below 60% over answered
+         questions, it is listed with a Start Practice button back
+         into the same topic. At 60% or above (or all skipped) the
+         section stays hidden. */
+      function renderTopicWeakArea(r) {
+        var box = $('weak-areas'), list = $('weak-list');
+        if (!box || !list) return;
+        box.hidden = true;
+        list.innerHTML = '';
+        var answered = r.correct + r.wrong;
+        if (!answered) return;
+        var pct = Math.round(r.correct / answered * 1000) / 10;
+        if (pct >= 60) return;
+        var meta = SUBJECT_NAMES[r.subject] + ' · Topic practice' + (r.topicSubtopic ? ' · ' + r.topicSubtopic : '');
+        list.innerHTML = '<article class="offline-card weak-row"><div class="top"><h3>' + esc(r.topicName) + '</h3><span class="badge locked">' + pct + '% · ' + answered + ' answered</span></div>' +
+          '<div class="meta">' + esc(meta) + '</div>' +
+          '<div class="row"><button type="button" class="dl-btn" data-weak-topic="' + esc(r.topicId) + '">Start practice</button></div></article>';
+        var btn = list.querySelector('[data-weak-topic]');
+        if (btn) btn.addEventListener('click', function () { openTopicPractice(r.subject, this.getAttribute('data-weak-topic')); });
+        box.hidden = false;
       }
 
       /* ---------- "Let's Improve Your Weak Areas" (Stage 4) ----------
