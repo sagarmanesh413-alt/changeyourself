@@ -1886,6 +1886,8 @@ void main(){
       var TOPIC_LANG_KEY = 'cy-topic-lang-v1';
       var topicPoolsCache = {}; /* subject -> pools array */
       var topicPoolsLoading = {}; /* subject -> true while fetching */
+      var topicPerfCache = {}; /* subject -> rollup rows array (Stage 5); absent = not loaded or failed */
+      var topicPerfFailed = {}; /* subject -> true when the performance call failed (do not retry in-session) */
       var topicState = { subject: null, pools: null, selectedTopicId: null, selectedSubtopic: null, selectedSize: 10, timed: true };
       var pendingTopicPreselect = null;
       /* Language for topic tests, per subject. The exam-bar toggle is
@@ -1949,6 +1951,7 @@ void main(){
           topicState.pools = topicPoolsCache[subj];
           renderTopicList();
           sec.hidden = false;
+          loadTopicPerformance(subj);
           maybePreselectTopic();
           return;
         }
@@ -1964,8 +1967,38 @@ void main(){
           topicState.pools = res.pools;
           renderTopicList();
           sec.hidden = false;
+          loadTopicPerformance(subj);
           maybePreselectTopic();
         }).catch(function () { topicPoolsLoading[subj] = false; sec.hidden = true; });
+      }
+      /* ---------- Topic performance (Stage 5) ----------
+         Fetch the user's own rollup rows for this subject once, alongside
+         the pools; the topic cards show whole-topic accuracy from them.
+         On failure (or signed out, or the wrapper missing) the cache stays
+         empty and the cards render exactly as before with no accuracy
+         line — results never break on it. The cache is cleared when an
+         attempt is submitted, so the next home render re-fetches. */
+      function loadTopicPerformance(subj) {
+        if (topicPerfCache[subj] || topicPerfFailed[subj]) return;
+        if (!window.CYSupa || !window.CYSupa.getMyTopicPerformance) return;
+        window.CYSupa.getMyTopicPerformance(subj).then(function (res) {
+          if (subj !== currentSubject) return; /* subject changed while loading */
+          if (!res || !res.ok || !res.rows) { topicPerfFailed[subj] = true; return; }
+          topicPerfCache[subj] = res.rows;
+          renderTopicList();
+        }).catch(function () { topicPerfFailed[subj] = true; });
+      }
+      function topicPerfLine(p) {
+        var perf = topicPerfCache[topicState.subject];
+        if (!perf) return '';
+        var row = null;
+        for (var i = 0; i < perf.length; i++) {
+          if (perf[i].topic_id === p.topic_id && (perf[i].subtopic || '') === '') { row = perf[i]; break; }
+        }
+        if (!row || !row.attempted) return '<div class="pool" style="color:var(--ink-soft)">Not attempted yet</div>';
+        var acc = (typeof row.accuracy === 'number') ? row.accuracy : (row.correct / row.attempted);
+        var pct = Math.round(acc * 100);
+        return '<div class="pool" style="color:var(--ink-soft)">Your accuracy: ' + pct + '% · ' + row.attempted + ' answered</div>';
       }
       function renderTopicList() {
         var list = $('topic-list');
@@ -1994,6 +2027,7 @@ void main(){
               (ready
                 ? '<div class="pool"><b>' + p.high_count + '</b> verified question' + (p.high_count === 1 ? '' : 's') + ' ready to practise</div>'
                 : '<div class="pool" style="color:var(--ink-soft)">No verified questions yet \u2014 this topic is still being checked.</div>') +
+              topicPerfLine(p) +
               '<button type="button" class="start-btn" data-topic="' + esc(p.topic_id) + '"' + (ready ? '' : ' disabled') + '>' + (ready ? 'Practise this topic' : 'In review') + '</button>' +
               '</article>';
           });
@@ -2904,6 +2938,10 @@ void main(){
           var r = res.result;
           exam.finished = true;
           clearSavedExam();
+          /* Stage 5: this mock updated the rollup — drop the cached
+             performance rows so the topic cards re-fetch next time. */
+          delete topicPerfCache[subject];
+          delete topicPerfFailed[subject];
           lastResult = { kind: 'mock', subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
           saveBest(subject, setNum, r.score, r.pct);
           renderResults();
@@ -2929,6 +2967,10 @@ void main(){
           if (!res || !res.ok || !res.result || !res.result.questions) { showGradeError(auto); return; }
           var r = res.result;
           exam.finished = true;
+          /* Stage 5: this topic test updated the rollup — drop the
+             cached performance rows so the topic cards re-fetch. */
+          delete topicPerfCache[subject];
+          delete topicPerfFailed[subject];
           lastResult = {
             kind: 'topic', subject: subject, topicId: topicId, topicName: topicName,
             topicSubtopic: subtopic, count: count, timed: timed, lang: lang,
