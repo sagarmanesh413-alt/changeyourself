@@ -352,6 +352,24 @@
         }).catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
       });
     },
+    /* Stage 5: the caller's own rollup rows for one subject (whole-topic
+       and subtopic rows). The client shows whole-topic accuracy on the
+       topic cards; the dashboard (Stage 8) reads the same rows. */
+    getMyTopicPerformance: function (subject) {
+      return loadClient().then(function (c) {
+        if (!c) return { ok: false, error: "no-client" };
+        return c.rpc("get_my_topic_performance", { p_subject: subject })
+          .then(function (r) {
+            if (r.error) {
+              var msg = String(r.error.message || "");
+              if (/sign-in required/i.test(msg)) return { ok: false, signInRequired: true };
+              return { ok: false, error: msg };
+            }
+            return { ok: true, rows: r.data || [] };
+          })
+          .catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+      });
+    },
     /* Classifications for one set (Stage 4 weak-areas join): the client
        joins the graded mock review to these rows by question_index to
        compute per-topic accuracy for the attempt just taken. Authenticated
