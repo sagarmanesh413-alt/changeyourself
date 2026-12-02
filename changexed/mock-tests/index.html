@@ -1532,6 +1532,16 @@ void main(){
       var LETTERS = ['A', 'B', 'C', 'D'];
       var SUBJECTS = [{"slug": "psychology", "name": "Psychology", "code": "04"}, {"slug": "commerce", "name": "Commerce", "code": "08"}, {"slug": "management", "name": "Management", "code": "17"}, {"slug": "english", "name": "English", "code": "30"}, {"slug": "political-science", "name": "Political Science", "code": "02"}, {"slug": "history", "name": "History", "code": "06"}, {"slug": "economics", "name": "Economics", "code": "01"}, {"slug": "computer-science", "name": "Computer Science and Applications", "code": "87"}, {"slug": "sociology", "name": "Sociology", "code": "05"}, {"slug": "law", "name": "Law", "code": "58"}, {"slug": "most-probable", "name": "Most Probable Questions", "code": ""}];
       var SUBJECT_NAMES = {}; SUBJECTS.forEach(function (s) { SUBJECT_NAMES[s.slug] = s.name; });
+      /* Previous Year Paper (June 2026, Psychology): stored as its own
+         subject slug because question_sets.set_number is CHECKed to 1..20
+         and every server function rejects set numbers above 20. The card
+         lives inside the Psychology view; it is NOT "Set 21". English
+         only, online only in v1 (no Hindi, no offline package). */
+      var PYP_SUBJECT = 'psychology-pyp-june2026';
+      var PYP_SET = 1;
+      var PYP_LABEL = 'Previous Year Paper \u2014 June 2026';
+      SUBJECT_NAMES[PYP_SUBJECT] = 'Psychology';
+      function setLabel(subject, n) { return (subject === PYP_SUBJECT) ? PYP_LABEL : ('Mock Test ' + n); }
       var SUBJECT_CONFIG = {
         "most-probable": { sets: 1, totalQ: 100, timeMin: 120, p1Count: 50, free: true }
       };
@@ -2224,11 +2234,11 @@ void main(){
         if (title) title.textContent = 'Choose a mock test \u2014 ' + SUBJECT_NAMES[currentSubject];
         var html = '';
         var saved = loadSavedExam();
-        if (saved && saved.subject === currentSubject) {
+        if (saved && (saved.subject === currentSubject || (currentSubject === 'psychology' && saved.subject === PYP_SUBJECT))) {
           html += '<article class="set-card" style="border-color:var(--purple)">' +
-            '<div class="top"><h3>Resume Mock Test ' + saved.setNum + '</h3><span class="badge fresh">In progress</span></div>' +
+            '<div class="top"><h3>Resume ' + setLabel(saved.subject, saved.setNum) + '</h3><span class="badge fresh">In progress</span></div>' +
             '<div class="meta">You have an unfinished attempt in this test. Your answers so far are saved on this device.</div>' +
-            '<button type="button" class="start-btn" id="resume-exam-btn">Resume Mock Test ' + saved.setNum + '</button> ' +
+            '<button type="button" class="start-btn" id="resume-exam-btn">Resume ' + setLabel(saved.subject, saved.setNum) + '</button> ' +
             '<button type="button" class="start-btn lock-btn" id="discard-exam-btn">Discard</button>' +
             '</article>';
         }
@@ -2246,6 +2256,21 @@ void main(){
               '<button type="button" data-lang="en"' + (getLangChoice(currentSubject, n) === 'en' ? ' class="on"' : '') + '>English</button>' +
               '<button type="button" data-lang="hi"' + (getLangChoice(currentSubject, n) === 'hi' ? ' class="on"' : '') + '>हिंदी</button></div>' : '') +
             '<button type="button" class="dl-btn" data-dl-set="' + n + '" data-dl-subject="' + currentSubject + '">Download for offline</button>' +
+            '</article>';
+        }
+        /* Previous Year Paper card (Psychology only): the real June 2026
+           paper, 29 June 2026 Shift 2. Its own card — not "Set 21" — and
+           no language picker or offline button (English only, online
+           only in v1). */
+        if (currentSubject === 'psychology') {
+          var pb = best[PYP_SUBJECT + ':' + PYP_SET];
+          html += '<article class="set-card">' +
+            '<div class="top"><h3>Previous Year Paper \u2014 June 2026</h3>' +
+            (pb ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
+            '<div class="meta">Paper 1 + Paper 2 \u00b7 150 questions \u00b7 300 marks \u00b7 180 min \u00b7 29 June 2026, Shift 2</div>' +
+            (pb ? '<div class="best">Best score: <b>' + pb.score + ' / 300</b> (' + pb.pct + '%)</div>'
+               : '<div class="best" style="color:var(--ink-soft)">The real June 2026 paper, as held \u2014 English only.</div>') +
+            '<button type="button" class="start-btn" id="pyp-start-btn">' + (pb ? 'Retake June 2026 paper' : 'Start June 2026 paper') + '</button>' +
             '</article>';
         }
         $('set-grid').innerHTML = html;
@@ -2272,6 +2297,8 @@ void main(){
         if (resumeBtn) resumeBtn.addEventListener('click', function () { var s = loadSavedExam(); if (s) resumeSavedExam(s); });
         var discardBtn = $('discard-exam-btn');
         if (discardBtn) discardBtn.addEventListener('click', function () { clearSavedExam(); renderHome(); });
+        var pypBtn = $('pyp-start-btn');
+        if (pypBtn) pypBtn.addEventListener('click', function () { startPypSet(); });
         wireDownloadButtons();
         renderOfflineSection();
         loadTopicPools();
@@ -2413,10 +2440,10 @@ void main(){
           /* Hindi has no offline package yet (pilot gap): do not fall back
              to the English package — that would silently switch the exam
              language. Show the load error instead. */
-          if (lang === 'hi') { showLoadError(n, cb, lang); return; }
+          if (lang === 'hi') { showLoadError(n, cb, lang, subject); return; }
           tryOfflinePackage(subject, n, cb);
         }).catch(function () {
-          if (lang === 'hi') { showLoadError(n, cb, lang); return; }
+          if (lang === 'hi') { showLoadError(n, cb, lang, subject); return; }
           tryOfflinePackage(subject, n, cb);
         });
       }
@@ -2454,13 +2481,17 @@ void main(){
           } else { showLoadError(n, cb); }
         }).catch(function () { showLoadError(n, cb); });
       }
-      function showLoadError(n, cb, lang) {
+      function showLoadError(n, cb, lang, subject) {
+        /* subject defaults to the picked subject; the Previous Year Paper
+           passes its own slug so a retry re-fetches the same paper instead
+           of silently loading Mock Test 1. */
+        var subj = subject || currentSubject;
         $('load-overlay').style.display = 'block';
         $('load-msg').className = 'err-note';
-        $('load-msg').innerHTML = 'Could not load the questions for Mock Test ' + n + '.<br><br>' +
+        $('load-msg').innerHTML = 'Could not load the questions for ' + setLabel(subj, n) + '.<br><br>' +
           '<button type="button" id="load-retry" style="background:var(--purple);color:#fff;border:0;border-radius:10px;padding:10px 26px;font-weight:700;">Try again</button> ' +
           '<button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
-        $('load-retry').addEventListener('click', function () { loadSetData(currentSubject, n, cb, lang); });
+        $('load-retry').addEventListener('click', function () { loadSetData(subj, n, cb, lang); });
         $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
       }
       /* Hindi needs a connection (pilot): there is no Hindi offline package
@@ -2497,7 +2528,7 @@ void main(){
         loadingSet = loadKey;
         loadSetData(currentSubject, n, function (qs, pkg) {
           loadingSet = '';
-          if (!qs || qs.length !== TOTAL_Q) { showLoadError(n, function () { startSet(n); }, lang); return; }
+          if (!qs || qs.length !== TOTAL_Q) { showLoadError(n, function () { startSet(n); }, lang, currentSubject); return; }
           examStartedAt = Date.now();
           examLimit = TOTAL_TIME;
           exam = {
@@ -2514,7 +2545,7 @@ void main(){
             qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = !pkg;
-          $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
+          $('exam-set-name').textContent = setLabel(exam.subject, n) + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
           updateExamLangToggle();
           buildPalette();
@@ -2522,6 +2553,57 @@ void main(){
           renderQuestion();
           startTimer();
         }, lang);
+      }
+
+      /* ---------- Previous Year Paper — June 2026 (Psychology) ----------
+         Same 150-question / 3-hour exam as a mock set, but the questions
+         are the real June 2026 paper (29 June 2026, Shift 2), stored
+         under its own subject slug (see PYP_SUBJECT). English only,
+         online only in v1: no Hindi toggle, no offline package. The
+         subject the server grades is the PYP slug; currentSubject stays
+         'psychology' so the home view keeps showing the Psychology shelf. */
+      function startPypSet() {
+        requireSignIn(function () {
+          if (window.CYOffline && !window.CYOffline.isOnline()) {
+            $('load-overlay').style.display = 'block';
+            $('load-msg').className = 'err-note';
+            $('load-msg').innerHTML = 'The June 2026 paper needs an internet connection \u2014 it is not available offline yet.' +
+              '<br><br><button type="button" id="load-back" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 26px;font-weight:700;">Back</button>';
+            $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
+            return;
+          }
+          TOTAL_Q = 150; TOTAL_TIME = 180 * 60;
+          var loadKey = PYP_SUBJECT + ':' + PYP_SET;
+          if (loadingSet === loadKey) return;
+          loadingSet = loadKey;
+          loadSetData(PYP_SUBJECT, PYP_SET, function (qs, pkg) {
+            loadingSet = '';
+            if (!qs || qs.length !== TOTAL_Q) { showLoadError(PYP_SET, function () { startPypSet(); }, 'en', PYP_SUBJECT); return; }
+            examStartedAt = Date.now();
+            examLimit = TOTAL_TIME;
+            exam = {
+              mode: 'mock', subject: PYP_SUBJECT, setNum: PYP_SET, qs: qs, maxMarks: 300, p1Count: 50,
+              answers: new Array(TOTAL_Q).fill(-1),
+              marked: new Array(TOTAL_Q).fill(false),
+              cur: 0, finished: false,
+              endAt: Date.now() + TOTAL_TIME * 1000,
+              timerId: null, timed: true,
+              offline: false, packageMd5: null,
+              lang: 'en',
+              clientKey: (window.CYSupa && window.CYSupa._clientKey) ? window.CYSupa._clientKey() : ('k-' + Date.now().toString(36)),
+              startedAt: Date.now(),
+              qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
+            };
+            $('offline-pill').hidden = true;
+            $('exam-set-name').textContent = PYP_LABEL + ' \u00b7 Psychology';
+            $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013150 \u00b7 Psychology</small>';
+            updateExamLangToggle();
+            buildPalette();
+            showScreen('exam');
+            renderQuestion();
+            startTimer();
+          }, 'en');
+        });
       }
 
       /* Start a test from a downloaded offline package. The package holds
@@ -2557,7 +2639,7 @@ void main(){
             qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = false;
-          $('exam-set-name').textContent = 'Mock Test ' + n + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
+          $('exam-set-name').textContent = setLabel(exam.subject, n) + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
           updateExamLangToggle();
           buildPalette();
@@ -2853,7 +2935,10 @@ void main(){
       }
       function resumeSavedExamSignedIn(saved) {
         if (!saved) return;
-        currentSubject = saved.subject;
+        /* A resumed Previous Year Paper keeps its exam subject (the PYP
+           slug, which is what the server grades) but the home view stays
+           on the Psychology shelf. */
+        currentSubject = (saved.subject === PYP_SUBJECT) ? 'psychology' : saved.subject;
         TOTAL_Q = saved.totalQ; TOTAL_TIME = Math.max(1, Math.round((saved.endAt - Date.now()) / 1000));
         var lang = saved.lang || 'en';
         loadSetData(saved.subject, saved.setNum, function (qs, pkg) {
@@ -2874,7 +2959,7 @@ void main(){
             qTimes: new Array(TOTAL_Q).fill(null), qViewAt: null, qViewIdx: null
           };
           $('offline-pill').hidden = !(pkg || saved.offline);
-          $('exam-set-name').textContent = 'Mock Test ' + saved.setNum + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
+          $('exam-set-name').textContent = setLabel(saved.subject, saved.setNum) + ' \u00b7 ' + SUBJECT_NAMES[exam.subject];
           $('tab-p2').innerHTML = 'Paper 2<small>Questions 51\u2013' + TOTAL_Q + ' \u00b7 ' + esc(SUBJECT_NAMES[exam.subject]) + '</small>';
           updateExamLangToggle();
           buildPalette();
@@ -3016,7 +3101,7 @@ void main(){
       function renderPendingResults() {
         var r = lastResult;
         $('filter-row').style.display = 'none';
-        $('res-set-name').textContent = 'Mock Test ' + r.setNum + ' \u00b7 ' + SUBJECT_NAMES[r.subject] + (r.auto ? ' \u00b7 Time up \u2014 auto-submitted' : ' \u00b7 Offline attempt');
+        $('res-set-name').textContent = setLabel(r.subject, r.setNum) + ' \u00b7 ' + SUBJECT_NAMES[r.subject] + (r.auto ? ' \u00b7 Time up \u2014 auto-submitted' : ' \u00b7 Offline attempt');
         $('res-score').textContent = '\u2014';
         $('res-max').textContent = '';
         $('review-title').textContent = 'Review available after sync';
@@ -3075,7 +3160,7 @@ void main(){
           }
           return;
         }
-        $('res-set-name').textContent = 'Mock Test ' + r.setNum + ' · ' + SUBJECT_NAMES[r.subject] + (r.lang === 'hi' ? ' · हिंदी' : '') + (r.auto ? ' · Time up — auto-submitted' : ' · Result');
+        $('res-set-name').textContent = setLabel(r.subject, r.setNum) + ' · ' + SUBJECT_NAMES[r.subject] + (r.lang === 'hi' ? ' · हिंदी' : '') + (r.auto ? ' · Time up — auto-submitted' : ' · Result');
         $('res-score').textContent = r.total;
         $('res-max').textContent = ' / ' + r.maxMarks;
         $('review-title').textContent = 'Review all ' + r.totalQ + ' questions';
@@ -3307,6 +3392,7 @@ void main(){
           startTopicTest(lastResult.subject, lastResult.topicId, lastResult.count, lastResult.topicSubtopic, lastResult.timed);
           return;
         }
+        if (lastResult.subject === PYP_SUBJECT) { currentSubject = 'psychology'; startPypSet(); return; }
         currentSubject = lastResult.subject; startSet(lastResult.setNum);
       });
       $('btn-home').addEventListener('click', function () { renderHome(); showScreen('home'); });
