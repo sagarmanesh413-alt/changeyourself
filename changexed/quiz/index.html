@@ -36,7 +36,7 @@
 <section class="page-head"><div class="container">
   <h1>UGC NET Quick Quiz</h1>
   <a class="by-changexed" href="/changexed/">by ChangeXed</a>
-  <p>100 most probable questions — Paper 1 + Paper 2. Ten-question rounds, Paper 1, Paper 2 or Mixed, with an instant explanation for every answer. Free, no sign-in.</p>
+  <p>100 most probable questions — Paper 1 + Paper 2. Ten-question rounds — Paper 1, Paper 2, Mixed, or the full Most Probable Questions set — with an instant explanation for every answer. Free, no sign-in.</p>
 </div></section>
 
 <section class="section" style="padding-top:0"><div class="container">
@@ -64,8 +64,15 @@
         <p class="quiz-best" id="best-mixed">Best: —</p>
         <button class="btn btn-white quiz-start" data-mode="mixed" type="button">Start Mixed <span class="arrow">→</span></button>
       </div>
+      <div class="card-dark quiz-mode">
+        <span class="subj-emoji" aria-hidden="true">⭐</span>
+        <h3>Most Probable Questions</h3>
+        <p>The full 100 most probable questions — Paper 1 + Paper 2 — in 10-question rounds. This is where the Most Probable Questions test lives now.</p>
+        <p class="quiz-best" id="best-mpq">Best: —</p>
+        <button class="btn btn-white quiz-start" data-mode="mpq" type="button">Start Most Probable <span class="arrow">→</span></button>
+      </div>
     </div>
-    <p class="quiz-note">Your best scores are saved on this device. The same 100 questions also exist as a full 100-question mock test under “Most Probable Questions” in the <a class="card-link" href="/changexed/mock-tests/">Test Series</a>.</p>
+    <p class="quiz-note">Your best scores are saved on this device. The Most Probable Questions test used to be a mock test in the <a class="card-link" href="/changexed/mock-tests/">Test Series</a> — it lives here now as a quiz mode.</p>
   </div>
 
   <div id="screen-quiz" hidden>
@@ -155,8 +162,8 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  var BEST_KEY = { p1: 'cy-quiz-best-p1', p2: 'cy-quiz-best-p2', mixed: 'cy-quiz-best-mixed' };
-  var MODE_LABEL = { p1: 'Paper 1', p2: 'Paper 2', mixed: 'Mixed' };
+  var BEST_KEY = { p1: 'cy-quiz-best-p1', p2: 'cy-quiz-best-p2', mixed: 'cy-quiz-best-mixed', mpq: 'cy-quiz-best-mpq' };
+  var MODE_LABEL = { p1: 'Paper 1', p2: 'Paper 2', mixed: 'Mixed', mpq: 'Most Probable Questions' };
   var ROUND = 10;
   var mode = 'mixed', round = [], idx = 0, score = 0, answers = [], roundStartedAt = 0;
 
@@ -168,6 +175,7 @@
     $('best-p1').textContent = store.get(BEST_KEY.p1) === null ? 'Best: —' : 'Best: ' + best('p1') + ' / 10';
     $('best-p2').textContent = store.get(BEST_KEY.p2) === null ? 'Best: —' : 'Best: ' + best('p2') + ' / 10';
     $('best-mixed').textContent = store.get(BEST_KEY.mixed) === null ? 'Best: —' : 'Best: ' + best('mixed') + ' / 10';
+    $('best-mpq').textContent = store.get(BEST_KEY.mpq) === null ? 'Best: —' : 'Best: ' + best('mpq') + ' / 10';
   }
   function show(id) {
     var ids = ['screen-home', 'screen-quiz', 'screen-results'];
@@ -178,7 +186,10 @@
     mode = m;
     roundStartedAt = Date.now();
     var pool = DATA.filter(function (q) {
-      return m === 'mixed' ? true : q.p === (m === 'p1' ? '1' : '2');
+      /* Most Probable Questions draws from all 100, like Mixed — it
+         is the named home for the full MPQ set, in 10-question
+         rounds like the other modes. */
+      return (m === 'mixed' || m === 'mpq') ? true : q.p === (m === 'p1' ? '1' : '2');
     });
     round = shuffle(pool.slice()).slice(0, ROUND);
     idx = 0; score = 0; answers = [];
@@ -307,6 +318,13 @@
   }
 
   paintBest();
+  /* Deep link: ?mode=mpq (from the mock app's Quick Quiz links) — or
+     p1 / p2 / mixed — starts that mode directly. */
+  try {
+    var deepMode = null;
+    if (window.URLSearchParams) deepMode = new URLSearchParams(window.location.search).get('mode');
+    if (deepMode && BEST_KEY[deepMode]) startRound(deepMode);
+  } catch (e) {}
   window.__booted = true;
 })();
 </script>
