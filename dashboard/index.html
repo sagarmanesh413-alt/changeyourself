@@ -188,7 +188,7 @@ body.dash-onboarding .dash-hide-until-profile { display: none !important; }
 .dash-search { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; font-size: 15px; }
 html[data-theme="light"] .dash-search { border-color: rgba(0, 0, 0, 0.10); background: rgba(0, 0, 0, 0.03); }
 .dash-search::placeholder { color: var(--muted); }
-.dash-user { position: relative; flex-shrink: 0; }
+.dash-bell-wrap, .dash-user { position: relative; flex-shrink: 0; }
 .dash-avatar-btn { display: flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; cursor: pointer; }
 .dash-avatar-btn > svg { width: 16px; height: 16px; color: var(--muted); }
 .dash-avatar-sm { width: 36px; height: 36px; font-size: 15px; }
@@ -265,16 +265,6 @@ html[data-theme="light"] .dash-range-seg { border-color: rgba(0, 0, 0, 0.10); ba
   #dash-content > #dash-trend-card,
   #dash-content > #dash-recent-card,
   #dash-content > #dash-focus-card,
-  #dash-content > #dash-continue-card,
-  #dash-content > #dash-practice-tabs,
-  #dash-content > #dash-practice-mocks,
-  #dash-content > #dash-practice-topics,
-  #dash-content > #dash-practice-quiz,
-  #dash-content > #dash-practice-history,
-  #dash-content > #dash-topic-accuracy-card,
-  #dash-content > #dash-bests-card,
-  #dash-content > #dash-downloads-card,
-  #dash-content > #dash-security-card,
   #dash-content > .dash-view-tabs { grid-column: 1 / -1; }
 }
 
@@ -597,59 +587,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
 .ob-signout { display: block; margin: 12px auto 0; padding: 0; background: none; border: none; color: #94a3b8; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .ob-signout:hover { color: #fff; }
 
-/* ---------- IA redesign (2026-12-04): sidebar groups, practice tabs,
-   subject grid, topic rows, review modal, downloads ---------- */
-.dash-side-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 20px; padding-left: 12px; border-left: 1px solid var(--border); }
-.dash-side-sub[hidden] { display: none; }
-.dash-side-link.sub { font-size: 14px; padding: 8px 12px; }
-.dash-side-link .dash-side-chev { margin-left: auto; transition: transform .25s ease; font-size: 12px; }
-.dash-side-link[aria-expanded="false"] .dash-side-chev { transform: rotate(-90deg); }
-.dash-side.collapsed .dash-side-sub { display: none; }
-.dash-view-tab { text-decoration: none; }
-/* Practice sub-tabs: same pill style as the phone view tabs. */
-.dash-practice-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; }
-.dash-practice-tab { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-.dash-practice-tab.active { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
-/* Subject grid (My Practice / Mock tests): one tile per subject + PYP. */
-.dash-subj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.dash-subj-tile { display: block; padding: 16px; border: 1px solid var(--border); border-radius: 14px; text-decoration: none; color: var(--text); }
-.dash-subj-tile:hover { border-color: #7c3aed; background: rgba(124, 58, 237, .06); }
-.dash-subj-tile strong { display: block; font-size: 15px; margin-bottom: 4px; }
-.dash-subj-tile .muted { font-size: 13px; }
-.dash-subj-tile .dash-target-badge { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(124, 58, 237, .15); color: #a78bfa; font-size: 12px; font-weight: 700; }
-/* Topic accuracy rows (shared by the Topics tab and the Performance card). */
-.dash-topic-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--border); }
-.dash-topic-row:last-child { border-bottom: none; }
-.dash-topic-main { flex: 1; min-width: 0; }
-.dash-topic-name { font-weight: 600; font-size: 15px; }
-.dash-topic-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.dash-topic-acc { font-weight: 700; font-size: 15px; white-space: nowrap; }
-/* Personal bests. */
-.dash-best-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: 15px; }
-.dash-best-row:last-child { border-bottom: none; }
-/* Continue card + downloads list. */
-.dash-continue-card { border-left: 3px solid #22c55e; }
-.dash-dl-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-.dash-dl-card h3 { font-size: 16px; margin: 0 0 4px; }
-.dash-dl-card .meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-.dash-dl-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
-/* Review modal: reuses the onboarding overlay pattern (dark card in
-   both themes, same as the onboarding modal). */
-.dash-review-back { position: fixed; inset: 0; z-index: 250; display: flex; align-items: flex-start; overflow-y: auto; padding: 20px; background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.dash-review-back[hidden] { display: none; }
-.dash-review-card { width: min(680px, 100%); margin: auto; padding: 20px; border-radius: 20px; background: #0F172A; border: 1px solid rgba(255, 255, 255, 0.12); color: #f1f5f9; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-.dash-review-card h2 { color: #fff; }
-.dash-review-q { border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 14px 0; }
-.dash-review-q .q-text { font-size: 15px; line-height: 1.55; margin-bottom: 8px; }
-.dash-review-opt { font-size: 14px; padding: 4px 0 4px 22px; color: #cbd5e1; position: relative; }
-.dash-review-opt.correct { color: #fff; font-weight: 700; }
-.dash-review-opt.correct::before { content: "\2713"; position: absolute; left: 0; color: #4ade80; }
-.dash-review-why { font-size: 13px; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
-.dash-review-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
-.dash-review-pill.correct { background: rgba(34, 197, 94, .18); color: #4ade80; }
-.dash-review-pill.wrong { background: rgba(239, 68, 68, .18); color: #f87171; }
-.dash-review-pill.skipped { background: rgba(113, 113, 122, .25); color: #d4d4d8; }
-
 </style>
 </style>
   <link rel="icon" href="/logo.png">
@@ -665,28 +602,20 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
 </nav>
 
 <div class="dash-shell">
-  <!-- Sidebar (IA redesign 2026-12-04): 7 sections. Overview, My Practice
-       (expands to its 4 sub-tabs), My Performance, My Learning, My Downloads,
-       Leaderboard (a link to the page), Account & Settings. The old "Learn"
-       link is gone — My Practice is the new home for mock tests. -->
+  <!-- Sidebar: the reference layout's left nav. Dashboard / My Tests /
+       Analytics / Settings jump to sections on this page; Learn goes to
+       the mock tests. (The bottom plan card was removed 2026-11-28: there
+       is no paid plan anymore, so there is nothing for it to show.) -->
   <aside class="dash-side dash-hide-until-profile" id="dash-side" aria-label="Dashboard sections">
     <div class="dash-side-head">
       <button class="dash-side-collapse" id="dash-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg></button>
     </div>
     <nav class="dash-side-nav" aria-label="Dashboard">
-      <button type="button" class="dash-side-link active" data-side-view="overview" data-tip="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Overview</span></button>
-      <button type="button" class="dash-side-link" data-side-view="practice" data-practice-parent aria-expanded="true" data-tip="My Practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><polyline points="9 14 11 16 15 12"/></svg><span>My Practice</span><span class="dash-side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="dash-side-sub" id="dash-side-practice-sub">
-        <button type="button" class="dash-side-link sub active" data-side-view="practice" data-practice-tab="mocks" data-tip="Mock tests"><span>Mock tests</span></button>
-        <button type="button" class="dash-side-link sub" data-side-view="practice" data-practice-tab="topics" data-tip="Topic practice"><span>Topic practice</span></button>
-        <button type="button" class="dash-side-link sub" data-side-view="practice" data-practice-tab="quiz" data-tip="Quick Quiz"><span>Quick Quiz</span></button>
-        <button type="button" class="dash-side-link sub" data-side-view="practice" data-practice-tab="history" data-tip="History"><span>History</span></button>
-      </div>
-      <button type="button" class="dash-side-link" data-side-view="performance" data-tip="My Performance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>My Performance</span></button>
-      <button type="button" class="dash-side-link" data-side-view="learning" data-tip="My Learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>My Learning</span></button>
-      <button type="button" class="dash-side-link" data-side-view="downloads" data-tip="My Downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>My Downloads</span></button>
-      <a class="dash-side-link" href="/changexed/leaderboard/" data-tip="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3 4 3"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3-4 3"/></svg><span>Leaderboard</span></a>
-      <button type="button" class="dash-side-link" data-side-view="account" data-tip="Account &amp; Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Account &amp; Settings</span></button>
+      <button type="button" class="dash-side-link active" data-side-view="dashboard" data-tip="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Dashboard</span></button>
+      <button type="button" class="dash-side-link" data-side-view="mytests" data-tip="My Tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><polyline points="9 14 11 16 15 12"/></svg><span>My Tests</span></button>
+      <button type="button" class="dash-side-link" data-side-view="analytics" data-tip="Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></button>
+      <a class="dash-side-link" href="/changexed/mock-tests/" data-tip="Learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Learn</span></a>
+      <button type="button" class="dash-side-link" data-side-view="settings" data-tip="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Settings</span></button>
     </nav>
   </aside>
   <div class="dash-side-backdrop" id="dash-side-backdrop" hidden></div>
@@ -707,13 +636,8 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
           <p class="muted" id="dash-member">Member since —</p>
         </div>
         <span class="dash-profile-subject" id="dash-profile-subject"></span>
-        <button class="btn btn-dark" id="dash-hero-view-profile" type="button">Profile &amp; settings →</button>
+        <button class="btn btn-dark" id="dash-hero-view-profile" type="button">View Profile →</button>
       </div>
-      <!-- The "Your plan" card is gone (IA redesign): all 20 mock tests
-           are free in every subject, so the free-tests line and the CTA
-           live here in the hero instead. -->
-      <p class="muted" style="margin:12px 0 10px;">All 20 mock tests are free in every subject — no payment, no plans.</p>
-      <a class="btn btn-white" href="/changexed/mock-tests/">Take a mock test →</a>
     </div>
     <div class="dash-hero-visual" aria-hidden="true">
       <img src="/dash-brain.png" alt="" class="dash-hero-brain" loading="lazy">
@@ -823,7 +747,7 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     </div>
     <div class="card-dark" id="dash-customise" hidden>
       <h2>Customise dashboard</h2>
-      <p class="muted">Choose which sections you see on your Overview page and move them into your order with the arrows. Drag a card's bottom-right corner to resize it. Your layout is saved on this device. Sections on other pages stay in their fixed order — only the Overview can be rearranged.</p>
+      <p class="muted">Choose which sections you see and move them into your order with the arrows. Drag a card's bottom-right corner to resize it. Your layout is saved on this device.</p>
       <div class="dash-customise-list" id="dash-customise-list"></div>
     </div>
 
@@ -890,21 +814,15 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
       <p class="auth-msg" id="dash-delete-msg" role="status"></p>
     </div>
 
-    <!-- Security & sign-in: who is signed in, and sign out (also in the
-         avatar menu). -->
-    <div class="card-dark dash-hide-until-profile" id="dash-security-card">
-      <h2>Security &amp; sign-in</h2>
-      <p class="muted" id="dash-security-text">Signed in.</p>
-      <button class="btn btn-dark" id="dash-security-signout" type="button">Sign out</button>
-    </div>
-
     <!-- Topbar: search, notifications, and the account menu — the
          reference's top row. The time range moved to the trend card. -->
     <div class="dash-topbar dash-hide-until-profile" id="dash-topbar">
       <button class="dash-menu-btn" id="dash-menu-btn" type="button" aria-label="Open navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-      <input type="search" class="dash-search" id="dash-search" placeholder="Search test history" aria-label="Search your test history">
-      <!-- The bell is gone (IA redesign P9): it had no data source and
-           always said "You're all caught up". -->
+      <input type="search" class="dash-search" id="dash-search" placeholder="Search anything… (⌘ K)" aria-label="Search your test history">
+      <div class="dash-bell-wrap">
+        <button class="dash-icon-btn" id="dash-bell" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+        <div class="dash-pop" id="dash-notif" hidden><p><strong>You're all caught up.</strong></p><p class="muted">No new notifications.</p></div>
+      </div>
       <div class="dash-user">
         <button class="dash-avatar-btn" id="dash-avatar-btn" type="button" aria-label="Account menu" aria-expanded="false"><span class="dash-avatar dash-avatar-sm" id="dash-top-avatar">?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
         <div class="dash-pop dash-user-menu" id="dash-user-menu" hidden>
@@ -916,17 +834,11 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
 
     <!-- View tabs: the sidebar is hidden on phones, so these switch
          views there. Same buttons, same behaviour as the sidebar. -->
-    <!-- Phone tabs: all 7 sections in the same order as the sidebar,
-         in a horizontally scrollable pill row, so every section is
-         reachable on phones. Leaderboard is a link, like in the sidebar. -->
     <div class="dash-view-tabs" role="tablist" aria-label="Dashboard views">
-      <button type="button" class="dash-view-tab active" data-side-view="overview">Overview</button>
-      <button type="button" class="dash-view-tab" data-side-view="practice" data-practice-tab="mocks">My Practice</button>
-      <button type="button" class="dash-view-tab" data-side-view="performance">My Performance</button>
-      <button type="button" class="dash-view-tab" data-side-view="learning">My Learning</button>
-      <button type="button" class="dash-view-tab" data-side-view="downloads">My Downloads</button>
-      <a class="dash-view-tab" href="/changexed/leaderboard/">Leaderboard</a>
-      <button type="button" class="dash-view-tab" data-side-view="account">Account &amp; Settings</button>
+      <button type="button" class="dash-view-tab active" data-side-view="dashboard">Dashboard</button>
+      <button type="button" class="dash-view-tab" data-side-view="mytests">My Tests</button>
+      <button type="button" class="dash-view-tab" data-side-view="analytics">Analytics</button>
+      <button type="button" class="dash-view-tab" data-side-view="settings">Settings</button>
     </div>
 
     <!-- Your overview: the reference's four metric cards — Total Mock
@@ -940,18 +852,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
       <div class="dash-reminder-actions">
         <a class="btn btn-white" href="/changexed/quiz/">Take a quiz →</a>
         <button class="btn btn-dark" id="dash-reminder-dismiss" type="button">Not now</button>
-      </div>
-    </div>
-
-    <!-- Continue where you left off: the unfinished mock exam saved on
-         this device (the same cy-mock-exam-v1 record the mock app
-         writes). Hidden when there is no unfinished exam. -->
-    <div class="card-dark dash-hide-until-profile dash-continue-card" id="dash-continue-card" hidden>
-      <h2>Continue where you left off</h2>
-      <p class="muted" id="dash-continue-text"></p>
-      <div class="quiz-actions">
-        <a class="btn btn-white" id="dash-continue-link" href="/changexed/mock-tests/">Resume →</a>
-        <button class="btn btn-dark" id="dash-continue-discard" type="button">Discard</button>
       </div>
     </div>
 
@@ -1001,12 +901,19 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     <!-- This week: a quiet summary line under the overview. -->
     <p class="dash-hide-until-profile" id="dash-week-line">—</p>
 
+    <!-- Plan -->
+    <div class="card-dark dash-hide-until-profile" id="dash-plan">
+      <h2>Your plan</h2>
+      <p id="dash-plan-text" class="muted">Checking your plan…</p>
+      <div class="quiz-actions" id="dash-plan-actions"></div>
+    </div>
+
     <!-- Study goals: the GlassWorkspace savings goals, with real
          study targets — your average, your sets, your streak. Every
          number is exact, and a new user starts at 0. -->
     <div class="card-dark dash-hide-until-profile" id="dash-goals">
-      <h2>Your targets</h2>
-      <p class="muted">Auto-computed targets from your own tests — you don't set them; they move as you do.</p>
+      <h2>Study goals</h2>
+      <p class="muted">Real targets from your own tests — they move as you do.</p>
       <div id="dash-goals-list"></div>
     </div>
 
@@ -1077,30 +984,14 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     </div>
 
     <div class="card-dark dash-hide-until-profile" id="dash-weekly-card">
-      <h2>This week</h2>
+      <h2>Weekly Activity</h2>
       <div class="dash-weekly" id="dash-weekly"></div>
       <p class="muted" id="dash-weekly-note" style="font-size:13px;"></p>
     </div>
 
-    <!-- Per-topic accuracy: the same shared helper as the Topics tab —
-         weakest topics first, with accuracy + sample size. -->
-    <div class="card-dark dash-hide-until-profile" id="dash-topic-accuracy-card">
-      <h2>Accuracy by topic</h2>
-      <p class="muted" id="dash-topic-accuracy-sub">Weakest topics first.</p>
-      <div id="dash-topic-accuracy-list"></div>
-      <p class="muted" id="dash-topic-accuracy-note" style="font-size:13px;"></p>
-    </div>
-
-    <!-- Personal bests: best mock score per subject, from history. -->
-    <div class="card-dark dash-hide-until-profile" id="dash-bests-card">
-      <h2>Personal bests</h2>
-      <p class="muted">Your best mock score in each subject.</p>
-      <div id="dash-bests-list"></div>
-    </div>
-
     <div class="card-dark dash-hide-until-profile" id="dash-focus-card">
       <div class="dash-focus-main">
-        <h2>Next step</h2>
+        <h2>Insights &amp; Next Steps</h2>
         <p id="dash-focus-head"></p>
         <ul class="dash-focus" id="dash-focus"></ul>
       </div>
@@ -1126,13 +1017,10 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     <!-- Recommendations: from your own verified performance only.
          Shown only when a subject has at least 2 mocks; otherwise
          the card says so honestly. -->
-    <!-- The dashboard's ONE recommendation card: weakest topics first,
-         from the shared topic helper — accuracy + answered count + a
-         Start Practice link each. No status labels are invented. -->
     <div class="card-dark dash-hide-until-profile" id="dash-recommendations-card">
       <h2>What to work on next</h2>
-      <p class="muted">Your weakest topics first, from your own topic practice — accuracy + how many questions you have answered.</p>
-      <div id="dash-recommendations-list"></div>
+      <p class="muted">From your own mock results — no generic advice.</p>
+      <ul class="dash-rec-list" id="dash-recommendations-list"></ul>
       <p class="muted" id="dash-recommendations-note" style="font-size:13px;"></p>
     </div>
 
@@ -1156,77 +1044,16 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
       <div id="dash-recent-list"></div>
     </div>
 
-    <!-- My Practice: four sub-tabs. Mock tests is a subject grid of deep
-         links (the shelves themselves live in the mock app); Topic practice
-         is the per-topic accuracy summary; Quick Quiz launches the quiz
-         app; History is the existing mock + quiz history plus topic
-         practice history. -->
-    <div class="dash-practice-tabs dash-hide-until-profile" id="dash-practice-tabs" role="tablist" aria-label="My Practice">
-      <button type="button" class="dash-practice-tab active" data-practice-tab="mocks">Mock tests</button>
-      <button type="button" class="dash-practice-tab" data-practice-tab="topics">Topic practice</button>
-      <button type="button" class="dash-practice-tab" data-practice-tab="quiz">Quick Quiz</button>
-      <button type="button" class="dash-practice-tab" data-practice-tab="history">History</button>
+    <!-- Mock test history -->
+    <div class="card-dark dash-hide-until-profile" id="dash-mock-history-card">
+      <h2 id="dash-mock-title">Mock test history</h2>
+      <div id="dash-mock-history"></div>
     </div>
 
-    <div class="card-dark dash-hide-until-profile" id="dash-practice-mocks">
-      <h2>Mock tests</h2>
-      <p class="muted">Pick a subject — 20 full mock tests each, free. Your target subject is marked.</p>
-      <div class="dash-subj-grid" id="dash-practice-subjects"></div>
-      <p class="muted" style="font-size:13px;margin-top:12px;">Previous Year Papers: the June 2026 Paper 1 shifts. The full June 2026 Psychology paper sits on the <a class="card-link" href="/changexed/mock-tests/?subject=psychology">Psychology shelf</a>.</p>
-    </div>
-
-    <div class="card-dark dash-hide-until-profile" id="dash-practice-topics">
-      <h2>Topic practice</h2>
-      <p class="muted">Your weakest topics first — accuracy + how many questions you have answered in each. Start Practice goes straight into that topic.</p>
-      <div class="dash-chips" id="dash-topic-chips"></div>
-      <div id="dash-topic-list"></div>
-      <p class="muted" id="dash-topic-note" style="font-size:13px;"></p>
-    </div>
-
-    <div class="card-dark dash-hide-until-profile" id="dash-practice-quiz">
-      <h2>Quick Quiz</h2>
-      <p class="muted">10-question rounds with instant explanations. Best scores are saved on this device.</p>
-      <div class="dash-subj-grid">
-        <a class="dash-subj-tile" href="/changexed/quiz/?mode=p1"><strong>Paper 1</strong><span class="muted">Teaching, research, reasoning, ICT and more — 10 questions a round.</span></a>
-        <a class="dash-subj-tile" href="/changexed/quiz/?mode=p2"><strong>Paper 2 · Psychology</strong><span class="muted">Psychology questions — 10 questions a round.</span></a>
-        <a class="dash-subj-tile" href="/changexed/quiz/?mode=mixed"><strong>Mixed</strong><span class="muted">Paper 1 + Paper 2 Psychology together.</span></a>
-        <a class="dash-subj-tile" href="/changexed/quiz/?mode=mpq"><strong>Most Probable Questions</strong><span class="muted">The full 100-question test — 50 Paper 1 + 50 Paper 2, 120 minutes.</span></a>
-      </div>
-    </div>
-
-    <div id="dash-practice-history">
-      <!-- Mock test history -->
-      <div class="card-dark dash-hide-until-profile" id="dash-mock-history-card">
-        <h2 id="dash-mock-title">Mock test history</h2>
-        <div id="dash-mock-history"></div>
-      </div>
-
-      <!-- Quiz history -->
-      <div class="card-dark dash-hide-until-profile" id="dash-quiz-history-card">
-        <h2>Quiz history</h2>
-        <div id="dash-quiz-history"></div>
-      </div>
-
-      <!-- Topic practice history -->
-      <div class="card-dark dash-hide-until-profile" id="dash-topic-history-card">
-        <h2>Topic practice history</h2>
-        <div id="dash-topic-history"></div>
-      </div>
-    </div>
-
-    <!-- My Downloads: downloaded tests, pending sync, storage — the same
-         offline data the mock app shows at the bottom of its home page,
-         read through window.CYOffline (offline.js). Download buttons
-         stay on the mock test cards; this is where downloads are managed. -->
-    <div class="card-dark dash-hide-until-profile" id="dash-downloads-card">
-      <div class="dash-card-head">
-        <h2>My Downloads</h2>
-        <button class="btn btn-dark" id="dash-downloads-sync" type="button">Sync now</button>
-      </div>
-      <p class="muted">Tests downloaded for offline use. Downloads themselves happen from the mock test cards; this is where you manage them.</p>
-      <div id="dash-downloads-list"></div>
-      <p class="muted" id="dash-downloads-storage" style="font-size:13px;"></p>
-      <p class="muted" id="dash-downloads-note" style="font-size:13px;"></p>
+    <!-- Quiz history -->
+    <div class="card-dark dash-hide-until-profile" id="dash-quiz-history-card">
+      <h2>Quiz history</h2>
+      <div id="dash-quiz-history"></div>
     </div>
 
   </div>
@@ -1239,21 +1066,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
 
 <!-- No dock on the dashboard: it is an app-like page, same as the mock-test and quiz pages. -->
 <div class="toast" id="toast" role="status"></div>
-
-<!-- Attempt review (IA redesign): per-question review for one attempt,
-     opened from a History row. Shows the result per question (correct /
-     wrong / skipped) + the correct answer + explanation. The user's own
-     picked option was never stored, so it is never shown. -->
-<div class="dash-review-back" id="dash-review-back" hidden>
-  <div class="dash-review-card" role="dialog" aria-modal="true" aria-labelledby="dash-review-title">
-    <div class="dash-card-head">
-      <h2 id="dash-review-title">Review</h2>
-      <button class="btn btn-dark" id="dash-review-close" type="button">Close</button>
-    </div>
-    <p class="muted" id="dash-review-meta"></p>
-    <div id="dash-review-body"></div>
-  </div>
-</div>
 
 <!-- First-login site tour (2026-11-25): spotlight overlay + tooltip.
      Shown once after account creation + first login (see the tour
@@ -1296,7 +1108,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
 
 <script src="/main.js"></script>
 <script src="/supabase.js"></script>
-<script src="/offline.js"></script>
 <script src="/auth.js"></script>
 <script>
 (function () {
@@ -1450,8 +1261,8 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
   function setFilter(slug) {
     visibleSubjects = slug ? [slug] : null;
     renderAll();
-    /* The analysis lives in My Performance — go there. */
-    showView('performance', true);
+    /* The analysis lives in the Analytics view — go there. */
+    showView('analytics');
   }
   function addSubject(slug) {
     if (!slug || !visibleSubjects) return;
@@ -1490,26 +1301,32 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
   /* ---------- Dashboard layout: resize + hide + reorder ----------
      Saved on this device (guarded storage: localStorage when it works,
      memory when the webview blocks it). Order, hidden sections and card
-     heights are remembered; Reset restores the defaults.
-     SCOPE (IA redesign 2026-12-04): Customise covers the OVERVIEW page
-     only. Sections on other views keep their fixed order, and the
-     sidebar structure is not customisable. The stored key
-     cy-dash-layout-v1 keeps working — old saved layouts are migrated
-     to this list in loadLayout (unknown ids are dropped). */
+     heights are remembered; Reset restores the defaults. */
   var DASH_SECTIONS = [
     { id: 'dash-reminder-banner', label: 'Practice reminder' },
     { id: 'dash-overview', label: 'Your overview' },
-    { id: 'dash-week-line', label: 'This week line' },
-    { id: 'dash-continue-card', label: 'Continue where you left off' },
-    { id: 'dash-focus-card', label: 'Next step' },
+    { id: 'dash-plan', label: 'Your plan' },
+    { id: 'dash-goals', label: 'Study goals' },
+    { id: 'dash-level-card', label: 'Your Accuracy' },
+    { id: 'dash-score-card', label: 'Average Score' },
+    { id: 'dash-trend-card', label: 'Score Trend' },
+    { id: 'dash-weekly-card', label: 'Weekly Activity' },
+    { id: 'dash-time-card', label: 'Time per Question' },
+    { id: 'dash-focus-card', label: 'Insights & Next Steps' },
+    { id: 'dash-badges-card', label: 'Achievements' },
+    { id: 'dash-weekly-summary-card', label: 'This week, in words' },
+    { id: 'dash-recommendations-card', label: 'What to work on next' },
     { id: 'dash-progress', label: 'Progress by subject' },
-    { id: 'dash-recent-card', label: 'Recent Activity' }
+    { id: 'dash-recent-card', label: 'Recent Activity' },
+    { id: 'dash-mock-history-card', label: 'Mock test history' },
+    { id: 'dash-quiz-history-card', label: 'Quiz history' },
+    { id: 'dash-appearance-card', label: 'Appearance' },
+    { id: 'dash-reminders-card', label: 'Practice reminders' },
+    { id: 'dash-delete-card', label: 'Delete account' }
   ];
-  /* The four performance chart cards, in order — used by renderAnalysis
-     to unhide them. (The focus card is no longer an analysis card: it
-     moved to the Overview as "Next step".) */
-  var ANALYSIS_CARDS = ['dash-level-card', 'dash-score-card', 'dash-trend-card', 'dash-time-card'];
-  var RESIZABLE = ['dash-focus-card', 'dash-progress', 'dash-recent-card', 'dash-continue-card'];
+  /* The five analysis cards, in order — used by the layout migration. */
+  var ANALYSIS_CARDS = ['dash-level-card', 'dash-score-card', 'dash-trend-card', 'dash-time-card', 'dash-focus-card'];
+  var RESIZABLE = ['dash-details-card', 'dash-plan', 'dash-goals', 'dash-level-card', 'dash-score-card', 'dash-trend-card', 'dash-time-card', 'dash-focus-card', 'dash-badges-card', 'dash-weekly-summary-card', 'dash-recommendations-card', 'dash-progress', 'dash-mock-history-card', 'dash-quiz-history-card'];
   var LAYOUT_KEY = 'cy-dash-layout-v1';
   var layoutMem = null;
   function layoutStore() {
@@ -1529,26 +1346,47 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
       if (parsed && Array.isArray(parsed.order)) {
         parsed.hidden = Array.isArray(parsed.hidden) ? parsed.hidden : [];
         parsed.sizes = parsed.sizes || {};
-        /* Migrate saved layouts to the Overview-only customise scope
-           (IA redesign 2026-12-04): 'dash-stats' became 'dash-overview'
-           (same slot); every id that is no longer an Overview section
-           ('dash-plan', 'dash-goals', the analysis cards, the retention
-           cards, the history cards, the settings cards, 'dash-analysis',
-           'dash-insights') is dropped — those sections now keep their
-           fixed order. Any missing Overview section is appended in
-           default order, and the reminder banner goes first. */
-        var known = {};
-        DASH_SECTIONS.forEach(function (s) { known[s.id] = true; });
+        /* Migrate saved layouts: 'dash-stats' became 'dash-overview'
+           (same slot), 'dash-analysis' split into five cards (same
+           slots, in order), and 'dash-insights' is gone — the focus
+           banner now carries its top item, so drop it. */
         ['order', 'hidden'].forEach(function (k) {
           var i = parsed[k].indexOf('dash-stats');
           if (i !== -1) parsed[k][i] = 'dash-overview';
-          parsed[k] = parsed[k].filter(function (id) { return !!known[id]; });
+          var j = parsed[k].indexOf('dash-analysis');
+          if (j !== -1) parsed[k].splice.apply(parsed[k], [j, 1].concat(ANALYSIS_CARDS));
+          var m = parsed[k].indexOf('dash-insights');
+          if (m !== -1) parsed[k].splice(m, 1);
         });
-        DASH_SECTIONS.forEach(function (s) {
-          if (parsed.order.indexOf(s.id) === -1) parsed.order.push(s.id);
+        if (parsed.order.indexOf('dash-overview') === -1) parsed.order.unshift('dash-overview');
+        /* 'dash-goals' is new — put it after the plan in saved layouts. */
+        if (parsed.order.indexOf('dash-goals') === -1) {
+          var pg = parsed.order.indexOf('dash-plan');
+          parsed.order.splice(pg === -1 ? 1 : pg + 1, 0, 'dash-goals');
+        }
+        /* 'dash-appearance-card' is new — put it at the end. */
+        if (parsed.order.indexOf('dash-appearance-card') === -1) {
+          parsed.order.push('dash-appearance-card');
+        }
+        /* 'dash-delete-card' is new — put it at the end. */
+        if (parsed.order.indexOf('dash-delete-card') === -1) {
+          parsed.order.push('dash-delete-card');
+        }
+        /* Retention cards are new — put them after the focus card in
+           saved layouts, in order. */
+        [['dash-badges-card', 'dash-focus-card'], ['dash-weekly-summary-card', 'dash-badges-card'], ['dash-recommendations-card', 'dash-weekly-summary-card']].forEach(function (pair) {
+          if (parsed.order.indexOf(pair[0]) === -1) {
+            var at = parsed.order.indexOf(pair[1]);
+            parsed.order.splice(at === -1 ? parsed.order.length : at + 1, 0, pair[0]);
+          }
         });
-        if (parsed.order.indexOf('dash-reminder-banner') !== -1) {
-          parsed.order.splice(parsed.order.indexOf('dash-reminder-banner'), 1);
+        /* 'dash-reminders-card' is new — put it after the appearance card. */
+        if (parsed.order.indexOf('dash-reminders-card') === -1) {
+          var ap = parsed.order.indexOf('dash-appearance-card');
+          parsed.order.splice(ap === -1 ? parsed.order.length : ap + 1, 0, 'dash-reminders-card');
+        }
+        /* The reminder banner is new — it goes first in saved layouts. */
+        if (parsed.order.indexOf('dash-reminder-banner') === -1) {
           parsed.order.unshift('dash-reminder-banner');
         }
         return parsed;
@@ -1667,30 +1505,21 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     if (reset) reset.addEventListener('click', function () { updateGlass(normalizeGlass(GLASS_DEFAULTS)); });
   }
   initGlass();
-  /* ---------- Dashboard views (IA redesign 2026-12-04) ----------
-     Seven sections; the sidebar (and the phone tabs) switch between
-     them, and only one view's sections are shown at a time. Old view
-     names still work as aliases (dashboard -> overview, mytests ->
-     practice, analytics -> performance, settings -> account) so old
-     links keep landing. Leaderboard is a plain link, not a view.
-     My Practice has four sub-tabs (mocks / topics / quiz / history).
-     Deep links: ?view=practice&tab=topics lands on the Topics tab;
-     the URL is kept in sync with history.replaceState on
-     user-initiated switches, so a refresh lands back where the user
-     was. The topbar stays visible in every view, including Account &
-     Settings (P9). */
-  var VIEW_ALIASES = { dashboard: 'overview', mytests: 'practice', analytics: 'performance', settings: 'account' };
+  /* ---------- Dashboard views ----------
+     The sidebar (and the phone tabs) switch between four views; only
+     one view's sections are shown at a time, so the dashboard never
+     scrolls through everything at once. The Analytics view is the
+     attached reference layout, on its own page of the dashboard.
+     Dashboard: overview + plan + progress. My Tests: both histories.
+     Analytics: the analysis banner + five cards. Settings: your
+     details + Customise. Learn is a link, not a view. */
   var VIEW_SECTIONS = {
-    overview: ['dash-reminder-banner', 'dash-overview', 'dash-week-line', 'dash-continue-card', 'dash-focus-card', 'dash-progress', 'dash-recent-card'],
-    practice: ['dash-practice-tabs', 'dash-practice-mocks', 'dash-practice-topics', 'dash-practice-quiz', 'dash-practice-history'],
-    performance: ['dash-analysis-banner', 'dash-analysis-heading', 'dash-level-card', 'dash-score-card', 'dash-trend-card', 'dash-weekly-card', 'dash-time-card', 'dash-topic-accuracy-card', 'dash-bests-card', 'dash-recommendations-card'],
-    learning: ['dash-badges-card', 'dash-goals', 'dash-weekly-summary-card'],
-    downloads: ['dash-downloads-card'],
-    account: ['dash-details-card', 'dash-customise-row', 'dash-customise', 'dash-appearance-card', 'dash-reminders-card', 'dash-delete-card', 'dash-security-card']
+    dashboard: ['dash-reminder-banner', 'dash-overview', 'dash-week-line', 'dash-plan', 'dash-goals', 'dash-progress', 'dash-recent-card'],
+    mytests: ['dash-mock-history-card', 'dash-quiz-history-card'],
+    analytics: ['dash-analysis-banner', 'dash-analysis-heading', 'dash-level-card', 'dash-score-card', 'dash-trend-card', 'dash-weekly-card', 'dash-time-card', 'dash-focus-card', 'dash-badges-card', 'dash-weekly-summary-card', 'dash-recommendations-card'],
+    settings: ['dash-details-card', 'dash-customise-row', 'dash-customise', 'dash-appearance-card', 'dash-reminders-card', 'dash-delete-card']
   };
-  var currentView = 'overview';
-  var currentPracticeTab = 'mocks';
-  var PRACTICE_TABS = ['mocks', 'topics', 'quiz', 'history'];
+  var currentView = 'dashboard';
   function applyVisibility() {
     Object.keys(VIEW_SECTIONS).forEach(function (v) {
       VIEW_SECTIONS[v].forEach(function (id) {
@@ -1699,44 +1528,16 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
         el.style.display = (v === currentView && dashLayout.hidden.indexOf(id) === -1) ? '' : 'none';
       });
     });
-    applyPracticeTabVisibility();
   }
-  function applyPracticeTabVisibility() {
-    PRACTICE_TABS.forEach(function (tab) {
-      var panel = $('dash-practice-' + tab);
-      if (!panel) return;
-      panel.style.display = (currentView === 'practice' && tab === currentPracticeTab) ? '' : 'none';
-    });
-    Array.prototype.slice.call(document.querySelectorAll('[data-practice-tab]')).forEach(function (b) {
-      b.classList.toggle('active', currentView === 'practice' && b.getAttribute('data-practice-tab') === currentPracticeTab);
-    });
-  }
-  function markActiveNav() {
-    Array.prototype.slice.call(document.querySelectorAll('[data-side-view]')).forEach(function (l) {
-      var view = l.getAttribute('data-side-view');
-      var tab = l.getAttribute('data-practice-tab');
-      l.classList.toggle('active', view === currentView && (!tab || tab === currentPracticeTab));
-    });
-  }
-  function syncViewUrl() {
-    try {
-      if (!window.history || !window.history.replaceState) return;
-      var u = '?view=' + currentView + (currentView === 'practice' ? '&tab=' + currentPracticeTab : '');
-      window.history.replaceState(null, '', u);
-    } catch (e) {}
-  }
-  function showView(name, updateUrl) {
-    if (VIEW_ALIASES[name]) name = VIEW_ALIASES[name];
+  function showView(name) {
     if (!VIEW_SECTIONS[name]) return;
     currentView = name;
-    markActiveNav();
+    var tb = $('dash-topbar');
+    if (tb) tb.hidden = (name === 'settings');
+    Array.prototype.slice.call(document.querySelectorAll('[data-side-view]')).forEach(function (l) {
+      l.classList.toggle('active', l.getAttribute('data-side-view') === name);
+    });
     applyVisibility();
-    if (name === 'downloads') renderDownloads();
-    if (name === 'practice' && currentPracticeTab === 'topics') renderPracticeTopics();
-    if (name === 'performance') { renderTopicAccuracyCard(); renderBests(); }
-    /* Staggered entrance: the cards rise in when the view changes.
-       The class is removed after the animation so the hover lift
-       still works. */
     /* Staggered entrance: the cards rise in when the view changes.
        The class is removed after the animation so the hover lift
        still works. */
@@ -1750,43 +1551,7 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     closeDrawer();
     closePops();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
-    if (updateUrl) syncViewUrl();
   }
-  function showPracticeTab(tab, updateUrl) {
-    if (PRACTICE_TABS.indexOf(tab) === -1) tab = 'mocks';
-    currentPracticeTab = tab;
-    if (currentView !== 'practice') { showView('practice', updateUrl); return; }
-    applyPracticeTabVisibility();
-    markActiveNav();
-    if (tab === 'topics') renderPracticeTopics();
-    if (updateUrl) syncViewUrl();
-  }
-  function goPractice(tab, updateUrl) {
-    currentPracticeTab = PRACTICE_TABS.indexOf(tab) !== -1 ? tab : 'mocks';
-    showView('practice', updateUrl);
-  }
-  /* Deep link on load: ?view= (+ ?view=practice&tab=topics). Read once
-     here; showContent lands on it after the session check. */
-  var initialView = 'overview';
-  var initialTab = 'mocks';
-  (function readDeepLink() {
-    try {
-      var q = null;
-      if (window.URLSearchParams) q = new URLSearchParams(window.location.search);
-      function qp(name) {
-        if (q) return q.get(name);
-        var m = window.location.search.match(new RegExp('[?&]' + name + '=([^&#]*)'));
-        return m ? decodeURIComponent(m[1]) : null;
-      }
-      var v = qp('view');
-      if (v) {
-        if (VIEW_ALIASES[v]) v = VIEW_ALIASES[v];
-        if (VIEW_SECTIONS[v]) initialView = v;
-      }
-      var t = qp('tab');
-      if (t && PRACTICE_TABS.indexOf(t) !== -1) initialTab = t;
-    } catch (e) {}
-  })();
   function applyLayout() {
     var content = $('dash-content');
     if (!content) return;
@@ -1905,9 +1670,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     renderRecommendations();
     renderReminderBanner();
     renderAddSubject();
-    renderContinueCard();
-    renderPracticeMocks();
-    renderBests();
   }
   /* ---------- Analysis v2: the algorithm ----------
      Inputs: mock attempts in view (kind = mock, visible subjects),
@@ -2550,10 +2312,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     $('dash-content').hidden = false;
     applyLayout();
     initResize();
-    /* Land on the deep-linked view (?view= / ?view=practice&tab=topics)
-       so a refresh keeps the user where they were. */
-    currentPracticeTab = initialTab;
-    showView(initialView);
   }
 
   /* ---------- Render ---------- */
@@ -2660,8 +2418,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     if (profName) profName.textContent = name || '—';
     var profSubj = $('dash-profile-subject');
     if (profSubj) profSubj.textContent = (profileRow && profileRow.target_subject) ? ('UGC NET · ' + (SUBJECT_NAMES[profileRow.target_subject] || profileRow.target_subject)) : '';
-    var secText = $('dash-security-text');
-    if (secText) secText.textContent = email ? ('Signed in as ' + email + '.') : 'Signed in.';
 
     var fields = $('dash-fields');
     fields.innerHTML = '';
@@ -2689,6 +2445,82 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     /* First login with a completed profile: the site tour runs once
        (it waits for the profile gate above to lift). */
     maybeStartTour();
+  }
+  /* ---------- Per-subject entitlements ----------
+     The plan card lists WHICH subjects are unlocked, not a generic
+     "full access". The new contract is getEntitlement(userId, subject)
+     (product 'mocktests:<subject>'); supabase.js still has the old
+     single-product signature, so the dashboard first queries the
+     entitlements table directly through the CYSupa client (one query;
+     RLS still applies — a user only ever sees their own rows) and
+     filters by the 'mocktests:' prefix. If that is unavailable it
+     falls back to one getEntitlement call per subject, accepting only
+     rows whose product is exactly 'mocktests:<subject>'. A legacy
+     'mocktests' row (no subject) cannot say which subject was bought,
+     so it never counts as an unlock. */
+  function fetchEntitlements(userId) {
+    var subjects = SUBJECT_ORDER.filter(function (s) { return s !== 'most-probable'; });
+    function fromRows(rows) {
+      var out = [];
+      (rows || []).forEach(function (r) {
+        if (!r || typeof r.product !== 'string') return;
+        if (r.product.indexOf('mocktests:') !== 0) return;
+        var subj = r.product.slice('mocktests:'.length);
+        if (subjects.indexOf(subj) === -1) return;
+        out.push({ subject: subj, purchased_at: r.purchased_at || null });
+      });
+      return out;
+    }
+    function viaGetEntitlement() {
+      if (!window.CYSupa || typeof window.CYSupa.getEntitlement !== 'function') return Promise.resolve([]);
+      return Promise.all(subjects.map(function (s) {
+        var p;
+        try { p = window.CYSupa.getEntitlement(userId, s); } catch (e) { return null; }
+        return Promise.resolve(p).then(function (ent) {
+          if (ent && ent.product === 'mocktests:' + s) return { subject: s, purchased_at: ent.purchased_at || null };
+          return null;
+        }).catch(function () { return null; });
+      })).then(function (results) { return results.filter(function (x) { return !!x; }); });
+    }
+    /* Direct table query (preferred: one round trip). */
+    if (window.CYSupa && window.CYSupa.ready && typeof window.CYSupa.ready.then === 'function') {
+      return window.CYSupa.ready.then(function (c) {
+        if (!c) return viaGetEntitlement();
+        return c.from('entitlements').select('product,status,purchased_at')
+          .eq('user_id', userId).eq('status', 'active')
+          .then(function (r) {
+            if (r.error) return viaGetEntitlement();
+            return fromRows(r.data);
+          }).catch(function () { return viaGetEntitlement(); });
+      }).catch(function () { return viaGetEntitlement(); });
+    }
+    return viaGetEntitlement();
+  }
+  function renderPlan(ents) {
+    var text = $('dash-plan-text');
+    var actions = $('dash-plan-actions');
+    actions.innerHTML = '';
+    /* Accept an array of {subject, purchased_at}; a lone legacy row
+       (or anything without a subject) does not count as an unlock. */
+    var list = Array.isArray(ents) ? ents : (ents ? [ents] : []);
+    list = list.filter(function (e) { return e && e.subject; });
+    var names = list.map(function (e) { return SUBJECT_NAMES[e.subject] || e.subject; });
+    if (names.length) {
+      text.textContent = 'Test Series — Unlocked in ' + names.join(', ') + '. All 20 mock tests in each unlocked subject are available.' +
+        (list[0].purchased_at ? ' First purchased on ' + fmtDate(list[0].purchased_at) + '.' : '');
+      var a = document.createElement('a');
+      a.className = 'btn btn-white';
+      a.href = '/changexed/mock-tests/';
+      a.textContent = 'Take a mock test →';
+      actions.appendChild(a);
+    } else {
+      text.textContent = 'All 20 mock tests are free in every subject. Sign in and start — no payment, no plans.';
+      var t = document.createElement('a');
+      t.className = 'btn btn-white';
+      t.href = '/changexed/mock-tests/';
+      t.textContent = 'Take a mock test →';
+      actions.appendChild(t);
+    }
   }
   /* ---------- Sparklines + change pills (the reference's metric
        cards) ----------
@@ -3013,190 +2845,57 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     var sub = $('dash-weekly-summary-sub');
     if (sub) sub.textContent = 'All subjects · ' + s.lastCount + (s.lastCount === 1 ? ' test' : ' tests') + ' last week' + (s.lastAvg != null ? ' · ' + s.lastAvg + '% average' : '') + '.';
   }
-  /* ---------- Single recommendation system (IA redesign) ----------
-     The dashboard's ONE recommendation surface. It reads the shared
-     topic helper (CYSupa.getTopicRecommendations — weakest first,
-     attempted >= 5) and falls back to getMyTopicPerformance with the
-     same filter/sort when the helper is absent. Only whole-topic rows
-     (subtopic '') are shown. No status labels are invented — accuracy
-     + answered count is the signal; the stored status stays
-     'insufficient data' until Stage 6. */
-  var topicRecCache = {};
-  function topicAccPct(r) {
-    var att = r.attempted || 0;
-    if (!att) return null;
-    var acc = (typeof r.accuracy === 'number') ? r.accuracy : (r.correct || 0) / att;
-    if (acc > 1) return Math.round(acc * 10) / 10;
-    return Math.round(acc * 1000) / 10;
-  }
-  function normalizeTopicRows(rows) {
-    return (rows || []).filter(function (r) {
-      return r && !r.subtopic && (r.attempted || 0) >= 5;
-    }).map(function (r) {
-      return {
-        topicId: r.topicId || r.topic_id,
-        topicName: r.topicName || r.topic_name || r.topic || '',
-        attempted: r.attempted || 0,
-        correct: r.correct || 0,
-        pct: topicAccPct(r)
-      };
-    }).filter(function (r) { return r.topicId && r.pct != null; }).sort(function (a, b) {
-      if (a.pct !== b.pct) return a.pct - b.pct;
-      return b.attempted - a.attempted;
+  function computeRecommendations(mocks) {
+    var bySubject = {};
+    mocks.forEach(function (a) {
+      if (!bySubject[a.subject]) bySubject[a.subject] = [];
+      bySubject[a.subject].push(a);
     });
-  }
-  function fetchTopicRecs(subject, done) {
-    if (topicRecCache[subject]) { done(topicRecCache[subject]); return; }
-    function fallback() {
-      if (!window.CYSupa || typeof window.CYSupa.getMyTopicPerformance !== 'function') { done([]); return; }
-      var p;
-      try { p = window.CYSupa.getMyTopicPerformance(subject); } catch (e) { done([]); return; }
-      Promise.resolve(p).then(function (res) {
-        var rows = (res && res.ok && res.rows) ? res.rows : [];
-        var norm = normalizeTopicRows(rows);
-        topicRecCache[subject] = norm;
-        done(norm);
-      }).catch(function () { done([]); });
-    }
-    if (window.CYSupa && typeof window.CYSupa.getTopicRecommendations === 'function') {
-      var p2;
-      try { p2 = window.CYSupa.getTopicRecommendations(subject); } catch (e) { fallback(); return; }
-      Promise.resolve(p2).then(function (rows) {
-        if (!Array.isArray(rows)) { fallback(); return; }
-        var norm = normalizeTopicRows(rows);
-        topicRecCache[subject] = norm;
-        done(norm);
-      }).catch(fallback);
-    } else fallback();
-  }
-  function topicRowEl(row, subject) {
-    var div = document.createElement('div');
-    div.className = 'dash-topic-row';
-    var main = document.createElement('div');
-    main.className = 'dash-topic-main';
-    var nm = document.createElement('div');
-    nm.className = 'dash-topic-name';
-    nm.textContent = row.topicName;
-    var meta = document.createElement('div');
-    meta.className = 'dash-topic-meta';
-    meta.textContent = row.attempted + ' answered · ' + row.correct + ' correct';
-    main.appendChild(nm);
-    main.appendChild(meta);
-    var acc = document.createElement('div');
-    acc.className = 'dash-topic-acc';
-    acc.textContent = row.pct + '%';
-    var link = document.createElement('a');
-    link.className = 'btn btn-dark';
-    link.style.padding = '7px 12px';
-    link.style.fontSize = '13px';
-    link.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(subject) + '&topic=' + encodeURIComponent(row.topicId);
-    link.textContent = 'Start Practice \u2192';
-    div.appendChild(main);
-    div.appendChild(acc);
-    div.appendChild(link);
-    return div;
-  }
-  function renderTopicRowsInto(listEl, noteEl, subject, rows) {
-    if (!listEl) return;
-    listEl.innerHTML = '';
-    if (!rows.length) {
-      listEl.appendChild(emptyNote('No topic data yet — take a topic practice test and your weakest topics will appear here, weakest first. Once a topic has 5+ answered questions it shows up with its accuracy.'));
-      if (noteEl) noteEl.textContent = '';
-      return;
-    }
-    var shown = rows.slice(0, 12);
-    shown.forEach(function (r) { listEl.appendChild(topicRowEl(r, subject)); });
-    if (noteEl) noteEl.textContent = rows.length > shown.length
-      ? ('Showing your ' + shown.length + ' weakest topics of ' + rows.length + ' with 5+ answered questions.')
-      : ('Weakest first \u00b7 ' + rows.length + (rows.length === 1 ? ' topic' : ' topics') + ' with 5+ answered questions.');
-  }
-  function recSubject() {
-    return singleSubject() || (profileRow && profileRow.target_subject) || 'psychology';
+    var subs = Object.keys(bySubject).filter(function (s) { return bySubject[s].length >= 2; });
+    if (!subs.length) return { needsMoreData: true, items: [] };
+    var weakest = null, weakestAvg = null;
+    subs.forEach(function (s) {
+      var avg = avgPct(bySubject[s]);
+      if (avg != null && (weakestAvg == null || avg < weakestAvg)) { weakestAvg = avg; weakest = s; }
+    });
+    var items = [];
+    var sets = {};
+    bySubject[weakest].forEach(function (a) { if (a.set_number != null) sets[a.set_number] = true; });
+    var setCount = Object.keys(sets).length;
+    var latestBySet = {};
+    bySubject[weakest].forEach(function (a) {
+      if (a.set_number == null) return;
+      if (!latestBySet[a.set_number] || new Date(a.completed_at) > new Date(latestBySet[a.set_number].completed_at)) latestBySet[a.set_number] = a;
+    });
+    var worstSet = null, worstPct = null;
+    Object.keys(latestBySet).forEach(function (n) {
+      var p = pct(latestBySet[n]);
+      if (p != null && (worstPct == null || p < worstPct)) { worstPct = p; worstSet = n; }
+    });
+    var subjName = SUBJECT_NAMES[weakest] || weakest;
+    if (setCount < 20) items.push('Continue ' + subjName + ' — ' + setCount + ' of 20 sets done. Your average there is ' + weakestAvg + '%.');
+    if (worstSet != null) items.push('Your lowest set in ' + subjName + ' is Set ' + worstSet + ' (' + worstPct + '%). Retake it and read every explanation.');
+    var slope = linSlope(pctList(dated(mocks)).slice(-10));
+    if (slope != null && slope >= 1) items.push('Your scores are climbing — +' + slope + ' points per test over your last 10 mocks. Keep the routine going.');
+    else if (slope != null && slope <= -1) items.push('Your last 10 mocks are trending down (' + slope + ' points per test). Slow down on one set and review the explanations before the next.');
+    return { needsMoreData: false, weakest: weakest, weakestAvg: weakestAvg, items: items.slice(0, 3) };
   }
   function renderRecommendations() {
     var list = $('dash-recommendations-list');
     var note = $('dash-recommendations-note');
     if (!list) return;
+    var rec = computeRecommendations(mockAttempts());
     list.innerHTML = '';
-    list.appendChild(emptyNote('Loading your topics\u2026'));
-    fetchTopicRecs(recSubject(), function (rows) {
-      renderTopicRowsInto(list, note, recSubject(), rows);
-    });
-  }
-  /* Topics tab (My Practice): the same helper, with a subject picker.
-     Defaults to the profile target subject. */
-  var practiceTopicSubject = null;
-  function renderPracticeTopics() {
-    var chipsBox = $('dash-topic-chips');
-    var list = $('dash-topic-list');
-    var note = $('dash-topic-note');
-    if (!list) return;
-    var subj = practiceTopicSubject || recSubject();
-    practiceTopicSubject = subj;
-    if (chipsBox) {
-      chipsBox.innerHTML = '';
-      SUBJECT_ORDER.filter(function (s) { return s !== 'most-probable'; }).forEach(function (s) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'dash-chip' + (s === subj ? ' active' : '');
-        b.textContent = SUBJECT_NAMES[s] || s;
-        b.addEventListener('click', function () {
-          practiceTopicSubject = s;
-          renderPracticeTopics();
-        });
-        chipsBox.appendChild(b);
-      });
-    }
-    list.innerHTML = '';
-    list.appendChild(emptyNote('Loading your topics\u2026'));
-    fetchTopicRecs(subj, function (rows) {
-      renderTopicRowsInto(list, note, subj, rows);
-    });
-  }
-  /* Performance card: per-topic accuracy, same helper as the Topics tab. */
-  function renderTopicAccuracyCard() {
-    var list = $('dash-topic-accuracy-list');
-    var note = $('dash-topic-accuracy-note');
-    var sub = $('dash-topic-accuracy-sub');
-    if (!list) return;
-    var subj = recSubject();
-    if (sub) sub.textContent = 'Weakest topics first \u00b7 ' + (SUBJECT_NAMES[subj] || subj) + '.';
-    list.innerHTML = '';
-    list.appendChild(emptyNote('Loading your topics\u2026'));
-    fetchTopicRecs(subj, function (rows) {
-      renderTopicRowsInto(list, note, subj, rows);
-    });
-  }
-  /* Personal bests: best mock score per subject, from history. */
-  function renderBests() {
-    var list = $('dash-bests-list');
-    if (!list) return;
-    list.innerHTML = '';
-    var bestBySubj = {};
-    allAttempts.forEach(function (a) {
-      if (a.kind !== 'mock') return;
-      var p = pct(a);
-      if (p == null) return;
-      var cur = bestBySubj[a.subject];
-      if (!cur || p > cur.p) bestBySubj[a.subject] = { p: p, set: a.set_number };
-    });
-    var slugs = Object.keys(bestBySubj);
-    if (!slugs.length) {
-      list.appendChild(emptyNote('No mock tests yet — your best score in each subject will appear here.'));
+    if (rec.needsMoreData) {
+      if (note) note.textContent = 'Take 2 mock tests in one subject and recommendations appear here — they only ever come from your own results.';
       return;
     }
-    slugs.sort(function (a, b) { return bestBySubj[b].p - bestBySubj[a].p; });
-    slugs.forEach(function (s) {
-      var row = document.createElement('div');
-      row.className = 'dash-best-row';
-      var nm = document.createElement('span');
-      nm.textContent = SUBJECT_NAMES[s] || s;
-      var val = document.createElement('strong');
-      val.textContent = bestBySubj[s].p + '%' + (bestBySubj[s].set != null ? ' \u00b7 Set ' + bestBySubj[s].set : '');
-      row.appendChild(nm);
-      row.appendChild(val);
-      list.appendChild(row);
+    rec.items.forEach(function (t) {
+      var li = document.createElement('li');
+      li.textContent = t;
+      list.appendChild(li);
     });
+    if (note) note.textContent = 'Weakest subject by average, from ' + (SUBJECT_NAMES[rec.weakest] || rec.weakest) + ' (' + rec.weakestAvg + '%).';
   }
   /* ---------- Practice reminders (opt-in, on-device only) ----------
      The toggle lives in Settings and is saved on this device. When it
@@ -3403,8 +3102,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     title.className = 'dash-hist-title';
     if (a.kind === 'mock') {
       title.textContent = (SUBJECT_NAMES[a.subject] || a.subject) + (a.set_number != null ? ' · Mock Test ' + a.set_number : '');
-    } else if (a.kind === 'topic') {
-      title.textContent = 'Topic practice · ' + (SUBJECT_NAMES[a.subject] || a.subject);
     } else {
       title.textContent = 'Quick Quiz · ' + (SUBJECT_NAMES[a.subject] || a.subject);
     }
@@ -3459,25 +3156,9 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     var retake = document.createElement('a');
     retake.className = 'card-link';
     retake.style.fontSize = '14px';
-    retake.href = a.kind === 'mock' ? ('/changexed/mock-tests/?subject=' + encodeURIComponent(a.subject)) : a.kind === 'topic' ? ('/changexed/mock-tests/?subject=' + encodeURIComponent(a.subject)) : '/changexed/quiz/';
-    retake.textContent = a.kind === 'mock' ? 'Retake this subject →' : a.kind === 'topic' ? 'Practise topics in this subject →' : 'Take another quiz round →';
+    retake.href = a.kind === 'mock' ? ('/changexed/mock-tests/?subject=' + encodeURIComponent(a.subject)) : '/changexed/quiz/';
+    retake.textContent = a.kind === 'mock' ? 'Retake this subject →' : 'Take another quiz round →';
     details.appendChild(retake);
-    /* Review: per-question review for this attempt (mock + topic rows).
-       Opens the review modal; attempts recorded before per-question
-       recording show an honest "Review unavailable" panel. */
-    if (a.kind === 'mock' || a.kind === 'topic') {
-      var rev = document.createElement('button');
-      rev.type = 'button';
-      rev.className = 'btn btn-dark';
-      rev.style.fontSize = '14px';
-      rev.style.marginTop = '10px';
-      rev.textContent = 'Review answers \u2192';
-      rev.addEventListener('click', function (e) {
-        e.stopPropagation();
-        openAttemptReview(a);
-      });
-      details.appendChild(rev);
-    }
     div.addEventListener('click', function () {
       details.hidden = !details.hidden;
       wrap.classList.toggle('open', !details.hidden);
@@ -3507,16 +3188,11 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     if (a.kind === 'mock') {
       bits.push(SUBJECT_NAMES[a.subject] || a.subject);
       if (a.set_number != null) bits.push('mock test ' + a.set_number, 'set ' + a.set_number);
-    } else if (a.kind === 'topic') {
-      bits.push('topic practice', SUBJECT_NAMES[a.subject] || a.subject);
     } else {
       bits.push('quick quiz', SUBJECT_NAMES[a.subject] || a.subject);
     }
     bits.push(fmtDate(a.completed_at), String(a.score), String(a.total));
     return bits.join(' ').toLowerCase().indexOf(searchQuery) !== -1;
-  }
-  function topicAttempts() {
-    return allAttempts.filter(function (a) { return a.kind === 'topic' && isVisible(a.subject) && inRange(a); });
   }
   function renderHistory() {
     var title = $('dash-mock-title');
@@ -3526,7 +3202,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     }
     var mocks = mockAttempts().filter(histMatches);
     var quizzes = quizAttempts().filter(histMatches);
-    var topics = topicAttempts().filter(histMatches);
     var mh = $('dash-mock-history');
     mh.innerHTML = '';
     if (!mocks.length) {
@@ -3545,307 +3220,6 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     } else {
       quizzes.forEach(function (a) { qh.appendChild(historyRow(a)); });
     }
-    var th = $('dash-topic-history');
-    th.innerHTML = '';
-    if (!topics.length) {
-      th.appendChild(searchQuery
-        ? emptyNote('No topic practice matches "' + searchQuery + '".')
-        : emptyNote('No topic practice yet. Practise a topic from My Practice → Topic practice and it will appear here.'));
-    } else {
-      topics.forEach(function (a) { th.appendChild(historyRow(a)); });
-    }
-  }
-  /* ---------- Attempt review (IA redesign) ----------
-     History rows open a per-question review through
-     CYSupa.getAttemptReview(attemptId), which returns
-     { ok: true, review } — the review payload is under `review`, and
-     its date field is `completed_at` (test_attempts has no created_at).
-     The review renders the result per question (correct / wrong /
-     skipped) + the correct answer + explanation. The user's own picked
-     option was NEVER stored, so it is never shown or fabricated.
-     review_available === false (attempt predates per-question
-     recording) -> an honest "Review unavailable" panel. Wrapper
-     absent -> a graceful "Review coming soon" state, not an error. */
-  function openReviewPanel(title, meta, bodyNode) {
-    var back = $('dash-review-back');
-    if (!back) return;
-    $('dash-review-title').textContent = title || 'Review';
-    $('dash-review-meta').textContent = meta || '';
-    var body = $('dash-review-body');
-    body.innerHTML = '';
-    if (bodyNode) body.appendChild(bodyNode);
-    back.hidden = false;
-  }
-  function closeReviewPanel() {
-    var back = $('dash-review-back');
-    if (back) back.hidden = true;
-  }
-  function reviewUnavailableNode(msg) {
-    var p = document.createElement('p');
-    p.className = 'muted';
-    p.textContent = msg;
-    return p;
-  }
-  function openAttemptReview(a) {
-    if (!window.CYSupa || typeof window.CYSupa.getAttemptReview !== 'function') {
-      openReviewPanel('Review', '', reviewUnavailableNode('Review is coming soon — per-question review is not available in this version yet.'));
-      return;
-    }
-    if (!a || !a.id) {
-      openReviewPanel('Review', '', reviewUnavailableNode('Review unavailable — this attempt has no stored review record.'));
-      return;
-    }
-    openReviewPanel('Review', 'Loading your answers\u2026', emptyNote('Loading your answers\u2026'));
-    var p;
-    try { p = window.CYSupa.getAttemptReview(a.id); } catch (e) { p = Promise.reject(e); }
-    Promise.resolve(p).then(function (res) {
-      if (!res || !res.ok) {
-        var msg = 'Could not load this review. Try again.';
-        if (res && res.signInRequired) msg = 'Sign in to review this attempt.';
-        else if (res && res.notFound) msg = 'Review unavailable — this attempt was not found.';
-        else if (res && res.error) msg = 'Could not load this review: ' + res.error;
-        openReviewPanel('Review', '', reviewUnavailableNode(msg));
-        return;
-      }
-      var review = res.review;
-      if (!review || review.review_available === false) {
-        openReviewPanel('Review', '', reviewUnavailableNode('Review unavailable — this attempt was recorded before per-question review was added, so its answers cannot be shown. Your score above is still exact.'));
-        return;
-      }
-      renderReviewBody(review);
-    }).catch(function () {
-      openReviewPanel('Review', '', reviewUnavailableNode('Could not load this review. Try again.'));
-    });
-  }
-  function renderReviewBody(review) {
-    var kindLabel = review.kind === 'topic' ? 'Topic practice' : (review.kind === 'quiz' ? 'Quick Quiz' : 'Mock test');
-    var title = kindLabel + ' \u00b7 ' + (SUBJECT_NAMES[review.subject] || review.subject || '') + (review.set_number != null ? ' \u00b7 Mock Test ' + review.set_number : '');
-    var meta = (review.score != null && review.total != null ? review.score + ' / ' + review.total : '') +
-      (review.correct != null ? ' \u00b7 ' + review.correct + ' correct \u00b7 ' + review.wrong + ' wrong \u00b7 ' + review.skipped + ' skipped' : '') +
-      (review.completed_at ? ' \u00b7 ' + fmtDate(review.completed_at) : '');
-    var wrap = document.createElement('div');
-    var note = document.createElement('p');
-    note.className = 'muted';
-    note.style.fontSize = '13px';
-    note.textContent = 'Each question shows whether it was correct, wrong or skipped, plus the correct answer and its explanation. The option you picked was never stored, so it is not shown here.';
-    wrap.appendChild(note);
-    (review.questions || []).forEach(function (q, i) {
-      var qd = document.createElement('div');
-      qd.className = 'dash-review-q';
-      var pill = document.createElement('span');
-      var res = q.result || '';
-      pill.className = 'dash-review-pill ' + (res === 'correct' ? 'correct' : res === 'wrong' ? 'wrong' : 'skipped');
-      pill.textContent = res === 'correct' ? 'Correct' : res === 'wrong' ? 'Wrong' : 'Skipped';
-      qd.appendChild(pill);
-      var head = document.createElement('div');
-      head.className = 'muted';
-      head.style.fontSize = '13px';
-      head.style.marginBottom = '6px';
-      head.textContent = 'Q' + ((q.question_index != null ? q.question_index + 1 : i + 1)) + (q.topic ? ' \u00b7 ' + q.topic : '') + (q.subtopic ? ' \u2014 ' + q.subtopic : '');
-      qd.appendChild(head);
-      var qt = document.createElement('div');
-      qt.className = 'q-text';
-      qt.textContent = q.q || '';
-      qd.appendChild(qt);
-      (q.opts || []).forEach(function (opt, oi) {
-        var od = document.createElement('div');
-        od.className = 'dash-review-opt' + (oi === q.ans ? ' correct' : '');
-        od.textContent = String.fromCharCode(65 + oi) + '. ' + opt;
-        qd.appendChild(od);
-      });
-      if (q.why) {
-        var why = document.createElement('div');
-        why.className = 'dash-review-why';
-        why.textContent = q.why;
-        qd.appendChild(why);
-      }
-      wrap.appendChild(qd);
-    });
-    openReviewPanel(title, meta, wrap);
-  }
-
-  /* ---------- Continue where you left off (IA redesign) ----------
-     Reads the same device-local saved exam the mock app writes
-     (cy-mock-exam-v1): an unfinished mock exam on this device. The
-     Resume link goes to that subject's shelf, where the mock app shows
-     its Resume card. Expired or absent -> the card stays hidden. */
-  var SAVED_EXAM_KEY = 'cy-mock-exam-v1';
-  function loadSavedExamDash() {
-    try {
-      var raw = null;
-      try { raw = window.localStorage.getItem(SAVED_EXAM_KEY); } catch (e) {}
-      if (!raw) return null;
-      var o = JSON.parse(raw);
-      if (!o || !o.subject || !o.setNum || !o.answers || !o.endAt) return null;
-      if (o.endAt <= Date.now()) return null;
-      return o;
-    } catch (e) { return null; }
-  }
-  function renderContinueCard() {
-    var card = $('dash-continue-card');
-    if (!card) return;
-    var saved = loadSavedExamDash();
-    if (!saved) { card.hidden = true; return; }
-    card.hidden = false;
-    var answered = 0;
-    (saved.answers || []).forEach(function (a) { if (a != null) answered++; });
-    var total = saved.totalQ || saved.answers.length;
-    var left = Math.max(0, saved.endAt - Date.now());
-    var text = $('dash-continue-text');
-    if (text) text.textContent = (SUBJECT_NAMES[saved.subject] || saved.subject) + ' \u00b7 Mock Test ' + saved.setNum + ' — ' + answered + ' of ' + total + ' answered \u00b7 ' + fmtDur(Math.round(left / 1000)) + ' left.';
-    var link = $('dash-continue-link');
-    if (link) link.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(saved.subject);
-  }
-  /* My Practice / Mock tests: a subject grid of deep links (the shelves
-     themselves live in the mock app). Counts come from ALL mock
-     attempts, not the filtered view — the grid is a directory, not a
-     filter. The profile target subject is marked. */
-  function renderPracticeMocks() {
-    var grid = $('dash-practice-subjects');
-    if (!grid) return;
-    grid.innerHTML = '';
-    var target = profileRow && profileRow.target_subject;
-    SUBJECT_ORDER.filter(function (s) { return s !== 'most-probable'; }).forEach(function (slug) {
-      var sets = {};
-      allAttempts.forEach(function (a) { if (a.kind === 'mock' && a.subject === slug && a.set_number != null) sets[a.set_number] = true; });
-      var n = Object.keys(sets).length;
-      var tile = document.createElement('a');
-      tile.className = 'dash-subj-tile';
-      tile.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(slug);
-      var nm = document.createElement('strong');
-      nm.textContent = SUBJECT_NAMES[slug] || slug;
-      var sub = document.createElement('span');
-      sub.className = 'muted';
-      sub.textContent = n + ' / 20 sets done';
-      tile.appendChild(nm);
-      tile.appendChild(sub);
-      if (target === slug) {
-        var badge = document.createElement('span');
-        badge.className = 'dash-target-badge';
-        badge.textContent = 'Your target subject';
-        tile.appendChild(badge);
-      }
-      grid.appendChild(tile);
-    });
-    var pyp = document.createElement('a');
-    pyp.className = 'dash-subj-tile';
-    pyp.href = '/changexed/mock-tests/?subject=paper1-june2026';
-    var pnm = document.createElement('strong');
-    pnm.textContent = 'Previous Year Papers';
-    var psub = document.createElement('span');
-    psub.className = 'muted';
-    psub.textContent = 'June 2026 \u00b7 15 Paper 1 shifts';
-    pyp.appendChild(pnm);
-    pyp.appendChild(psub);
-    grid.appendChild(pyp);
-  }
-  /* ---------- My Downloads (IA redesign) ----------
-     The offline section, moved out of the bottom of the mock home.
-     Reuses window.CYOffline (offline.js) exactly the way the mock
-     app's renderOfflineSection does — same calls, same honesty rules
-     (failed attempts stay visible, never discarded). Download buttons
-     stay on the mock test cards. */
-  function fmtBytes(n) {
-    if (n === null || n === undefined) return '\u2014';
-    if (n < 1024) return n + ' B';
-    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
-    return (n / 1048576).toFixed(1) + ' MB';
-  }
-  function renderDownloads() {
-    var list = $('dash-downloads-list');
-    var storageEl = $('dash-downloads-storage');
-    var note = $('dash-downloads-note');
-    if (!list) return;
-    if (!window.CYOffline || !window.CYOffline.supported()) {
-      list.innerHTML = '';
-      list.appendChild(emptyNote('Offline downloads are not available on this device or browser.'));
-      if (storageEl) storageEl.textContent = '';
-      if (note) note.textContent = '';
-      return;
-    }
-    list.innerHTML = '';
-    list.appendChild(emptyNote('Loading downloaded tests\u2026'));
-    window.CYOffline.listPackages().then(function (pkgs) {
-      return window.CYOffline.listAttempts().then(function (attempts) { return { pkgs: pkgs, attempts: attempts }; });
-    }).then(function (data) {
-      var pkgs = data.pkgs || [], attempts = data.attempts || [];
-      var pending = attempts.filter(function (a) { return a.status === 'pending' || a.status === 'in-progress'; });
-      var failed = attempts.filter(function (a) { return a.status === 'failed'; });
-      list.innerHTML = '';
-      if (!pkgs.length && !failed.length) {
-        list.appendChild(emptyNote('No tests downloaded yet. Use the download button on a mock test card in the mock tests app.'));
-      }
-      pkgs.forEach(function (p) {
-        var expired = window.CYOffline.packageExpired(p);
-        var pend = pending.filter(function (a) { return a.subject === p.subject && a.set_number === p.set_number; }).length;
-        var card = document.createElement('div');
-        card.className = 'dash-dl-card';
-        var h = document.createElement('h3');
-        h.textContent = 'Mock Test ' + p.set_number + ' \u00b7 ' + (SUBJECT_NAMES[p.subject] || p.subject) + (expired ? ' \u2014 Expired' : ' \u2014 Ready offline');
-        var meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = p.total_q + ' questions \u00b7 ' + p.time_min + ' min \u00b7 ' + fmtBytes(p.size_bytes) + ' \u00b7 downloaded ' + fmtDate(p.downloaded_at) + ' \u00b7 expires ' + fmtDate(p.expires_at);
-        card.appendChild(h);
-        card.appendChild(meta);
-        if (pend) {
-          var pm = document.createElement('div');
-          pm.className = 'meta';
-          pm.textContent = '\u26a0 ' + pend + ' attempt' + (pend > 1 ? 's' : '') + ' waiting to sync.';
-          card.appendChild(pm);
-        }
-        var row = document.createElement('div');
-        row.className = 'row';
-        var open = document.createElement('a');
-        open.className = 'btn btn-white';
-        open.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(p.subject);
-        open.textContent = 'Open in mock tests \u2192';
-        row.appendChild(open);
-        var redl = document.createElement('button');
-        redl.type = 'button';
-        redl.className = 'btn btn-dark';
-        redl.textContent = 'Redownload';
-        redl.addEventListener('click', function () {
-          redl.disabled = true;
-          redl.textContent = 'Downloading\u2026';
-          window.CYOffline.downloadPackage(p.subject, p.set_number).then(function () { renderDownloads(); }).catch(function (e) {
-            redl.disabled = false;
-            redl.textContent = (e && e.message) || 'Download failed.';
-          });
-        });
-        row.appendChild(redl);
-        var rem = document.createElement('button');
-        rem.type = 'button';
-        rem.className = 'btn btn-dark';
-        rem.textContent = 'Remove';
-        rem.addEventListener('click', function () {
-          window.CYOffline.removePackage(p.subject, p.set_number).then(function () { renderDownloads(); });
-        });
-        row.appendChild(rem);
-        card.appendChild(row);
-        list.appendChild(card);
-      });
-      failed.forEach(function (a) {
-        var card = document.createElement('div');
-        card.className = 'dash-dl-card';
-        var h = document.createElement('h3');
-        h.textContent = 'Mock Test ' + a.set_number + ' \u00b7 ' + (SUBJECT_NAMES[a.subject] || a.subject) + ' \u2014 Sync failed';
-        var meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = (a.fail_reason || 'Could not sync this attempt.') + ' Your answers are still saved on this device.';
-        card.appendChild(h);
-        card.appendChild(meta);
-        list.appendChild(card);
-      });
-      if (note) note.textContent = pending.length
-        ? (pending.length + ' attempt' + (pending.length > 1 ? 's' : '') + ' waiting to sync \u2014 tap "Sync now" above, or they sync automatically when you are back online.')
-        : '';
-      return window.CYOffline.storageUsage();
-    }).then(function (u) {
-      if (storageEl && u) storageEl.textContent = 'Downloaded tests use ' + fmtBytes(u.packagesBytes) + (u.quota ? ' of about ' + fmtBytes(u.quota) + ' available.' : '.');
-    }).catch(function () {
-      list.innerHTML = '';
-      list.appendChild(emptyNote('Could not read downloaded tests.'));
-    });
   }
 
   /* ---------- Save profile ---------- */
@@ -3958,6 +3332,7 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
             profileRow = p;
             renderProfile();
           });
+          fetchEntitlements(sessionUser.id).then(renderPlan);
           window.CYSupa.fetchAttempts(sessionUser.id).then(function (attempts) {
             allAttempts = attempts || [];
             renderAll();
@@ -3971,41 +3346,12 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
   $('dash-signin').addEventListener('click', function () {
     if (window.CYAuth) window.CYAuth.openModal();
   });
-  function signOutNow() {
+  $('dash-signout').addEventListener('click', function () {
     if (window.CYSupa) {
       window.CYSupa.signOut().then(function () { window.location.reload(); });
     } else {
       window.location.reload();
     }
-  }
-  $('dash-signout').addEventListener('click', signOutNow);
-  var secSignout = $('dash-security-signout');
-  if (secSignout) secSignout.addEventListener('click', signOutNow);
-  /* Continue card: discard the saved exam on this device. */
-  var contDiscard = $('dash-continue-discard');
-  if (contDiscard) contDiscard.addEventListener('click', function () {
-    try { window.localStorage.removeItem(SAVED_EXAM_KEY); } catch (e) {}
-    renderContinueCard();
-  });
-  /* Downloads: Sync now. */
-  var dlSync = $('dash-downloads-sync');
-  if (dlSync) dlSync.addEventListener('click', function () {
-    if (!window.CYOffline) return;
-    dlSync.disabled = true;
-    dlSync.textContent = 'Syncing\u2026';
-    window.CYOffline.syncPendingAttempts().then(function (r) {
-      dlSync.disabled = false;
-      dlSync.textContent = (r && r.ok) ? ('Synced ' + r.synced + ' \u2713 \u00b7 ' + r.failed + ' failed \u00b7 ' + r.stillPending + ' still pending') : 'Sync now';
-      renderDownloads();
-      setTimeout(function () { dlSync.textContent = 'Sync now'; }, 5000);
-    }).catch(function () { dlSync.disabled = false; dlSync.textContent = 'Sync now'; });
-  });
-  /* Review modal: close button + backdrop click. */
-  var revClose = $('dash-review-close');
-  if (revClose) revClose.addEventListener('click', closeReviewPanel);
-  var revBack = $('dash-review-back');
-  if (revBack) revBack.addEventListener('click', function (e) {
-    if (e.target === revBack) closeReviewPanel();
   });
   /* ---------- Delete account (danger zone) ----------
      Two-step type-to-confirm. The deletion itself runs server-side
@@ -4137,48 +3483,24 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
      unhide them all. The sidebar theme button reuses the nav
      toggle's exact behaviour (same button, same paint). */
   var viewSwitchers = Array.prototype.slice.call(document.querySelectorAll('[data-side-view]'));
-  function togglePracticeSub() {
-    var sub = $('dash-side-practice-sub');
-    var parent = document.querySelector('[data-practice-parent]');
-    if (!sub || !parent) return;
-    var open = sub.hidden;
-    sub.hidden = !open;
-    parent.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
   viewSwitchers.forEach(function (link) {
     link.addEventListener('click', function () {
       var view = link.getAttribute('data-side-view');
       if (!view) return;
-      /* The My Practice parent toggles its sub-list (and opens the view
-         if it is not already there); sub-items and phone tabs carry
-         their own data-practice-tab. */
-      if (link.hasAttribute('data-practice-parent')) {
-        togglePracticeSub();
-        if (currentView !== 'practice') showView('practice', true);
-        return;
-      }
-      var tab = link.getAttribute('data-practice-tab');
-      if (view === 'practice') { goPractice(tab || currentPracticeTab, true); return; }
       var secs = VIEW_SECTIONS[view] || [];
       if (secs.length && secs.every(function (id) { return dashLayout.hidden.indexOf(id) !== -1; })) {
         dashLayout.hidden = dashLayout.hidden.filter(function (id) { return secs.indexOf(id) === -1; });
         saveLayout();
         applyLayout();
       }
-      showView(view, true);
-    });
-  });
-  /* The four sub-tab buttons inside the My Practice view. */
-  Array.prototype.slice.call(document.querySelectorAll('.dash-practice-tab')).forEach(function (b) {
-    b.addEventListener('click', function () {
-      showPracticeTab(b.getAttribute('data-practice-tab'), true);
+      showView(view);
     });
   });
   /* ---------- Sidebar collapse, drawer, theme, bell, avatar ------
      The collapse saves on this device (guarded storage, same as the
      layout). The drawer opens on phones from the topbar hamburger.
-     The avatar opens a small glass popover; Escape or a tap outside
-     closes it. The sidebar theme buttons drive the
+     The bell and the avatar open small glass popovers; Escape or a
+     tap outside closes them. The sidebar theme buttons drive the
      site nav toggle, so the theme stays one setting everywhere. */
   var SIDE_KEY = 'cy-dash-side-v1';
   var sideCollapsed = false;
@@ -4215,23 +3537,36 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
   var sideBackdrop = $('dash-side-backdrop');
   if (sideBackdrop) sideBackdrop.addEventListener('click', closeDrawer);
   function closePops() {
+    var n = $('dash-notif'); if (n) n.hidden = true;
     var m = $('dash-user-menu'); if (m) m.hidden = true;
+    var b = $('dash-bell'); if (b) b.setAttribute('aria-expanded', 'false');
     var a = $('dash-avatar-btn'); if (a) a.setAttribute('aria-expanded', 'false');
   }
+  var bellBtn = $('dash-bell');
+  if (bellBtn) bellBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var n = $('dash-notif');
+    var m = $('dash-user-menu'); if (m) m.hidden = true;
+    if (!n) return;
+    n.hidden = !n.hidden;
+    bellBtn.setAttribute('aria-expanded', n.hidden ? 'false' : 'true');
+  });
   var avatarBtn = $('dash-avatar-btn');
   if (avatarBtn) avatarBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     var m = $('dash-user-menu');
+    var n = $('dash-notif'); if (n) n.hidden = true;
     if (!m) return;
     m.hidden = !m.hidden;
     avatarBtn.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
   });
   document.addEventListener('click', function (e) {
-    var m = $('dash-user-menu');
+    var n = $('dash-notif'), m = $('dash-user-menu');
+    if (n && !n.hidden && !(e.target.closest && e.target.closest('.dash-bell-wrap'))) closePops();
     if (m && !m.hidden && !(e.target.closest && e.target.closest('.dash-user'))) closePops();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeDrawer(); closePops(); closeReviewPanel(); }
+    if (e.key === 'Escape') { closeDrawer(); closePops(); }
   });
   function paintSideTheme() {
     var light = document.documentElement.getAttribute('data-theme') === 'light';
@@ -4257,21 +3592,21 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
   } catch (e) {}
   var viewProfile = $('dash-view-profile');
   if (viewProfile) viewProfile.addEventListener('click', function () {
-    showView('account', true);
+    showView('settings');
   });
   var heroViewProfile = $('dash-hero-view-profile');
   if (heroViewProfile) heroViewProfile.addEventListener('click', function () {
-    showView('account', true);
+    showView('settings');
   });
   var recentAll = $('dash-recent-all');
   if (recentAll) recentAll.addEventListener('click', function () {
-    goPractice('history', true);
+    showView('mytests');
   });
   var searchInput = $('dash-search');
   if (searchInput) searchInput.addEventListener('input', function () {
     searchQuery = String(searchInput.value || '').trim().toLowerCase();
-    /* Searching is a History action — show the filtered history. */
-    if (currentView !== 'practice' || currentPracticeTab !== 'history') goPractice('history', true);
+    /* Searching is a My Tests action — show the filtered history. */
+    if (currentView !== 'mytests') showView('mytests');
     renderHistory();
   });
   var rangeSeg = $('dash-range');
@@ -4321,11 +3656,11 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
       title: function () { return 'Welcome to ChangeYourself, ' + tourFirstName() + '!'; },
       body: function () { return 'This is your home for UGC NET prep \u2014 mock tests, progress tracking and a private leaderboard. This 1-minute tour shows you where everything lives. You can skip any time.'; },
       primary: 'Show me around' },
-    { id: 'nextstep', view: 'overview', target: 'dash-focus-card', title: 'Your next step',
-      body: 'Your dashboard points you at the single most useful thing to do next — your weakest set, a habit to fix, or a test to retake. Start here whenever you open the dashboard.' },
-    { id: 'progress', view: 'overview', target: 'dash-progress', title: 'Track your progress',
+    { id: 'plan', view: 'dashboard', target: 'dash-plan', title: 'Free, forever',
+      body: 'All 20 mock tests are free in every subject — no payment, no plans. Sign in and start.' },
+    { id: 'progress', view: 'dashboard', target: 'dash-progress', title: 'Track your progress',
       body: 'Your scores by subject live here. Finish all 20 sets in a subject to complete it \u2014 your best score per set is saved.' },
-    { id: 'badges', view: 'learning', target: 'dash-badges-card', title: 'Badges, streaks & summaries',
+    { id: 'badges', view: 'analytics', target: 'dash-badges-card', title: 'Badges, streaks & summaries',
       body: 'Earn badges for milestones, keep your daily streak alive, and get a weekly summary plus recommendations on what to practise next.' },
     { id: 'leaderboard', title: 'Compete privately',
       body: 'The leaderboard ranks verified mock scores by alias only \u2014 never your name, email or photo. Rankings appear once at least 3 people have opted in.',
