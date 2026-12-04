@@ -566,42 +566,6 @@ body.exam-active { padding-top: 0; }
       body.topic-mode .paper-tabs { display: none; }
       /* Paper-1-only exams (June 2026 shifts) have no Paper 2. */
       body.p1-only .paper-tabs { display: none; }
-      /* ---------- IA restructure (2026-12-04) ----------
-         Subject grid (primary selector), topic search/filter,
-         breadcrumbs, recommendations. */
-      .subject-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-      @media (min-width: 620px) { .subject-grid { grid-template-columns: repeat(2, 1fr); } }
-      @media (min-width: 960px) { .subject-grid { grid-template-columns: repeat(3, 1fr); } }
-      .subject-card { cursor: pointer; text-align: left; }
-      .subject-card.selected { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
-      .subject-card:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
-      .crumbs { font-size: 0.85rem; color: var(--ink-soft); margin-bottom: 10px; }
-      .crumbs a { color: #c4b5fd; font-weight: 700; text-decoration: none; }
-      .crumbs a:hover { text-decoration: underline; }
-      .crumbs .crumb-sep { margin: 0 6px; }
-      html[data-theme="light"] .crumbs a { color: #6d28d9; }
-      .result-actions a {
-        flex: 1; border-radius: 10px; font-weight: 800; padding: 11px;
-        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-        min-width: 140px; text-align: center; text-decoration: none;
-        display: flex; align-items: center; justify-content: center;
-      }
-      .topic-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-      .topic-filter .chip-btn {
-        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-        border-radius: 999px; padding: 7px 14px; font-weight: 700; min-height: 2.5rem;
-      }
-      .topic-filter .chip-btn.on { background: var(--navy); border-color: var(--navy); color: #fff; }
-      .topic-search {
-        width: 100%; background: var(--surface); color: var(--ink);
-        border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
-        font-size: 1rem; margin-bottom: 14px;
-      }
-      .topic-search::placeholder { color: var(--ink-soft); }
-      .hero a { color: #c4b5fd; font-weight: 700; }
-      html[data-theme="light"] .hero a { color: #6d28d9; }
-      .home-note a { color: #c4b5fd; font-weight: 700; }
-      html[data-theme="light"] .home-note a { color: #6d28d9; }
   </style>
   <style>
   /* ---------- ChangeXed brand + theme toggle + light theme ---------- */
@@ -627,7 +591,6 @@ body.exam-active { padding-top: 0; }
     .nav .logo.brand-logo { height: 22px; margin-right: 4px; }
     .nav .logo.brand-logo img { height: 22px; }
     .nav a.nav-link[href="/about/"] { display: none; }
-    .nav a.nav-link[href="/dashboard/"] { display: none; }
   }
   @media (max-width: 380px) {
     .nav .logo.brand-logo { height: 18px; }
@@ -791,7 +754,6 @@ body.exam-active { padding-top: 0; }
   <a class="nav-link" href="/about/">About</a>
   <a class="nav-link" href="/pricing/">Pricing</a>
   <a class="nav-link" href="/changexed/">ChangeXed</a>
-  <a class="nav-link" href="/dashboard/">Dashboard</a>
   <button class="login-btn" id="loginBtn" type="button">Login</button>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="theme-label">Light</span></button>
 </nav>
@@ -1312,7 +1274,7 @@ void main(){
         <section class="hero"><div class="hero-grid" aria-hidden="true"></div>
           <h1>UGC NET Test Series</h1>
           <p class="by-changexed">by ChangeXed</p>
-          <p class="sub">10 subjects · 20 full mock papers each, on the December 2026 syllabus — Paper 1 (General) + Paper 2, with real previous-year questions and new practice questions, each with an explanation. Pick a subject, sit the papers like the real exam, and learn from the full review afterwards. The 100 Most Probable Questions live in the <a href="/changexed/quiz/?mode=mpq">Quick Quiz</a>.</p>
+          <p class="sub">10 subjects · 20 full mock papers each, plus the 100 Most Probable Questions test, on the December 2026 syllabus — Paper 1 (General) + Paper 2, with real previous-year questions and new practice questions, each with an explanation. Pick a subject, sit the papers like the real exam, and learn from the full review afterwards.</p>
           <p class="free-note">All 20 mock tests are free in every subject. Sign in and start.</p>
           <div class="format-grid">
             <div class="format-cell"><b>150</b><span>Questions per paper</span></div>
@@ -1323,55 +1285,14 @@ void main(){
           <p class="split"><strong>Paper 1:</strong> 50 questions × 2 marks = 100 &nbsp;·&nbsp; <strong>Paper 2:</strong> 100 questions × 2 marks = 200</p>
         </section>
 
-        <!-- IA (2026-12-04): the subject grid is the primary selector;
-             the dropdown below the shelf is a secondary control only.
-             Topic practice sits above the set grid so it is reachable
-             from the top of the home screen without scrolling past
-             20 set cards. -->
-        <section id="subject-grid-section">
-          <h2 class="section-title">Full Mock Tests</h2>
-          <p class="home-note">Pick a subject to open its 20 mock tests. Your profile target subject opens by default when you are signed in.</p>
-          <div class="subject-grid" id="subject-grid"></div>
-        </section>
+        <div class="subject-picker"><label for="subject-select">Choose your subject</label><select id="subject-select"><option value="" selected disabled>Choose your subject</option><option value="psychology">Psychology</option><option value="commerce">Commerce</option><option value="management">Management</option><option value="english">English</option><option value="political-science">Political Science</option><option value="history">History</option><option value="economics">Economics</option><option value="computer-science">Computer Science and Applications</option><option value="sociology">Sociology</option><option value="law">Law</option><option value="most-probable">Most Probable Questions</option><option value="paper1-june2026">Previous Year Papers — Paper 1 (June 2026)</option></select></div>
+        <h2 class="section-title" id="set-section-title">Choose a subject to see its mock tests</h2>
+        <div class="set-grid" id="set-grid"></div>
         <section id="topic-section" hidden>
           <h2 class="section-title">Topic practice</h2>
           <p class="home-note">Short tests on one topic, drawn from verified questions only. Pick a topic below, choose a size and timed or untimed, and start. Topics still being verified show as "In review".</p>
-          <div class="topic-filter" id="topic-subject-filter" role="group" aria-label="Subject">
-            <button type="button" class="chip-btn" data-topic-subject="psychology">Psychology</button>
-            <button type="button" class="chip-btn" data-topic-subject="commerce">Commerce</button>
-            <button type="button" class="chip-btn" data-topic-subject="management">Management</button>
-            <button type="button" class="chip-btn" data-topic-subject="english">English</button>
-            <button type="button" class="chip-btn" data-topic-subject="political-science">Political Science</button>
-            <button type="button" class="chip-btn" data-topic-subject="history">History</button>
-            <button type="button" class="chip-btn" data-topic-subject="economics">Economics</button>
-            <button type="button" class="chip-btn" data-topic-subject="computer-science">Computer Science</button>
-            <button type="button" class="chip-btn" data-topic-subject="sociology">Sociology</button>
-            <button type="button" class="chip-btn" data-topic-subject="law">Law</button>
-          </div>
-          <input type="search" class="topic-search" id="topic-search" placeholder="Search topics…" aria-label="Search topics" autocomplete="off">
           <div id="topic-list"></div>
           <div id="topic-detail" hidden></div>
-        </section>
-        <section id="pyp-section">
-          <h2 class="section-title">Previous Year Papers</h2>
-          <p class="home-note">The real June 2026 paper (Psychology, 29 June 2026 Shift 2) and the real Paper 1 from all 15 June 2026 shifts — English only, online only.</p>
-          <div class="set-grid" id="pyp-grid"></div>
-        </section>
-        <section id="shelf-section">
-          <h2 class="section-title" id="set-section-title">Choose a subject to see its mock tests</h2>
-          <div class="subject-picker"><label for="subject-select">Choose your subject</label><select id="subject-select"><option value="" selected disabled>Choose your subject</option><option value="psychology">Psychology</option><option value="commerce">Commerce</option><option value="management">Management</option><option value="english">English</option><option value="political-science">Political Science</option><option value="history">History</option><option value="economics">Economics</option><option value="computer-science">Computer Science and Applications</option><option value="sociology">Sociology</option><option value="law">Law</option></select></div>
-          <div class="set-grid" id="set-grid"></div>
-        </section>
-        <section id="recommended-section">
-          <h2 class="section-title">Recommended for You</h2>
-          <p class="home-note">Your weakest topics first, by your own topic-test accuracy — the same numbers as the dashboard's recommendation card. Practise one to lift it.</p>
-          <div id="recommended-list"></div>
-        </section>
-        <section id="history-section">
-          <h2 class="section-title">Test History</h2>
-          <p class="home-note">Your past mock tests, topic tests and quiz rounds — with scores and review — live on your dashboard.</p>
-          <p class="home-note"><a href="/dashboard/?view=practice&amp;tab=history">View your test history →</a></p>
-          <p class="home-note">Quick Quiz — <a href="/changexed/quiz/?mode=mpq">Most Probable Questions →</a> ten-question rounds from the 100 most probable questions.</p>
         </section>
         <section class="offline-section" id="offline-section">
           <h2 class="section-title">Offline tests</h2>
@@ -1381,7 +1302,6 @@ void main(){
             <button type="button" class="dl-btn" id="offline-sync-btn" style="width:auto;margin-top:0;">Sync pending attempts</button>
             <span class="home-note" id="offline-storage" style="margin:0;"></span>
           </div>
-          <p class="home-note"><a href="/dashboard/?view=downloads">Manage your downloads on your dashboard →</a></p>
         </section>
         <p class="home-note"><a href="/changexed/leaderboard/">See the leaderboard →</a> — opt in to appear under a public alias. Only verified mock-test scores are ranked.</p>
         <p class="home-note"><a href="/#platform">See everything you get →</a> — the full mock-test experience, offline mode, leaderboard, dashboard and achievements — all free.</p>
@@ -1392,7 +1312,6 @@ void main(){
     <!-- ================= EXAM ================= -->
     <main id="screen-exam" class="screen">
       <div class="wrap">
-        <nav class="crumbs" id="exam-crumb" aria-label="Breadcrumb"></nav>
         <div class="exam-bar">
           <span class="set-name" id="exam-set-name">Mock Test 1</span>
           <span class="offline-pill" id="offline-pill" hidden>Offline · answers will sync later</span>
@@ -1468,8 +1387,6 @@ void main(){
         <div class="result-actions">
           <button type="button" class="retry" id="btn-retry">Retry this set</button>
           <button type="button" id="btn-home">Back to all mock tests</button>
-          <a href="/dashboard/?view=performance">View topic performance</a>
-          <a href="/dashboard/">Back to dashboard</a>
         </div>
         <div id="weak-areas" hidden>
           <h2 class="section-title">Let&rsquo;s Improve Your Weak Areas</h2>
@@ -1615,20 +1532,7 @@ void main(){
       var P1_UNITS = { I: 'Teaching Aptitude', II: 'Research Aptitude', III: 'Comprehension', IV: 'Communication', V: 'Mathematical Reasoning and Aptitude', VI: 'Logical Reasoning', VII: 'Data Interpretation', VIII: 'Information and Communication Technology (ICT)', IX: 'People, Development and Environment', X: 'Higher Education System' };
       var P2_UNITS = { '1': 'Emergence of Psychology', '2': 'Research Methodology and Statistics', '3': 'Psychological Testing', '4': 'Biological Basis of Behaviour', '5': 'Attention, Perception, Learning, Memory and Forgetting', '6': 'Thinking, Intelligence and Creativity', '7': 'Personality, Motivation, Emotion, Stress and Coping', '8': 'Social Psychology', '9': 'Human Development and Interventions', '10': 'Emerging Areas' };
       var LETTERS = ['A', 'B', 'C', 'D'];
-      var SUBJECTS = [{"slug": "psychology", "name": "Psychology", "code": "04"}, {"slug": "commerce", "name": "Commerce", "code": "08"}, {"slug": "management", "name": "Management", "code": "17"}, {"slug": "english", "name": "English", "code": "30"}, {"slug": "political-science", "name": "Political Science", "code": "02"}, {"slug": "history", "name": "History", "code": "06"}, {"slug": "economics", "name": "Economics", "code": "01"}, {"slug": "computer-science", "name": "Computer Science and Applications", "code": "87"}, {"slug": "sociology", "name": "Sociology", "code": "05"}, {"slug": "law", "name": "Law", "code": "58"}];
-      /* IA (2026-12-04): SUBJECTS holds only the 10 real subjects.
-         'most-probable' is a quiz mode now (see /changexed/quiz/) and
-         'paper1-june2026' is a group (Previous Year Papers), not a
-         subject — neither appears in the picker or the subject grid.
-         The ?subject=paper1-june2026 deep link still works (legacy
-         shelf rendering in renderHome); ?subject=most-probable lands
-         on the home grid. */
-      function isRealSubject(slug) {
-        for (var ri = 0; ri < SUBJECTS.length; ri++) {
-          if (SUBJECTS[ri].slug === slug) return true;
-        }
-        return false;
-      }
+      var SUBJECTS = [{"slug": "psychology", "name": "Psychology", "code": "04"}, {"slug": "commerce", "name": "Commerce", "code": "08"}, {"slug": "management", "name": "Management", "code": "17"}, {"slug": "english", "name": "English", "code": "30"}, {"slug": "political-science", "name": "Political Science", "code": "02"}, {"slug": "history", "name": "History", "code": "06"}, {"slug": "economics", "name": "Economics", "code": "01"}, {"slug": "computer-science", "name": "Computer Science and Applications", "code": "87"}, {"slug": "sociology", "name": "Sociology", "code": "05"}, {"slug": "law", "name": "Law", "code": "58"}, {"slug": "most-probable", "name": "Most Probable Questions", "code": ""}, {"slug": "paper1-june2026", "name": "Previous Year Papers", "code": ""}];
       var SUBJECT_NAMES = {}; SUBJECTS.forEach(function (s) { SUBJECT_NAMES[s.slug] = s.name; });
       /* Previous Year Paper (June 2026, Psychology): stored as its own
          subject slug because question_sets.set_number is CHECKed to 1..20
@@ -1680,6 +1584,7 @@ void main(){
         return 'Mock Test ' + n;
       }
       var SUBJECT_CONFIG = {
+        "most-probable": { sets: 1, totalQ: 100, timeMin: 120, p1Count: 50, free: true },
         "paper1-june2026": { sets: 15, totalQ: 50, timeMin: 60, p1Count: 50, free: true }
       };
       function subjectConfig(slug) {
@@ -2035,17 +1940,8 @@ void main(){
       var topicPoolsLoading = {}; /* subject -> true while fetching */
       var topicPerfCache = {}; /* subject -> rollup rows array (Stage 5); absent = not loaded or failed */
       var topicPerfFailed = {}; /* subject -> true when the performance call failed (do not retry in-session) */
-      var topicState = { subject: null, pools: null, selectedTopicId: null, selectedSubtopic: null, selectedSize: 10, timed: true, search: '' };
+      var topicState = { subject: null, pools: null, selectedTopicId: null, selectedSubtopic: null, selectedSize: 10, timed: true };
       var pendingTopicPreselect = null;
-      /* IA (2026-12-04): the topic section has its own subject
-         (topicSubject) — it follows the picked shelf subject, but the
-         filter chips can override it without changing the shelf.
-         profileTargetSubject is the signed-in user's target subject,
-         used to preselect/open the shelf when no deep link was given. */
-      var topicSubject = 'psychology';
-      var profileTargetSubject = null;
-      var deepLinkedSubject = false;
-      var recCache = {}; /* subject -> normalised recommendation rows */
       /* Language for topic tests, per subject. The exam-bar toggle is
          hidden in topic mode (see updateExamLangToggle): switching
          mid-test would re-fetch a newly sampled set of questions, so
@@ -2093,38 +1989,15 @@ void main(){
         pendingTopicPreselect = null;
         selectTopic(t, true);
       }
-      /* Subject filter chips for the topic section: switching the
-         topic subject does NOT change the mock shelf — it only
-         reloads the topic pools (and recommendations) for that
-         subject. */
-      function paintTopicSubjectChips() {
-        var chips = document.querySelectorAll('[data-topic-subject]');
-        for (var i = 0; i < chips.length; i++) {
-          chips[i].className = 'chip-btn' + (chips[i].getAttribute('data-topic-subject') === topicSubject ? ' on' : '');
-        }
-      }
-      function setTopicSubject(slug) {
-        if (!isRealSubject(slug) || slug === topicSubject) return;
-        topicSubject = slug;
-        topicState.selectedTopicId = null;
-        topicState.selectedSubtopic = null;
-        paintTopicSubjectChips();
-        loadTopicPools();
-        renderRecommended();
-      }
       function loadTopicPools() {
         var sec = $('topic-section');
         if (!sec) return;
-        /* The topic section follows its own subject (the shelf subject
-           by default, the filter chips after that) — never
-           currentSubject directly, so it can show topics before any
-           shelf is picked. */
-        var subj = topicSubject || 'psychology';
+        if (!currentSubject) { sec.hidden = true; return; }
+        var subj = currentSubject;
         if (topicState.subject !== subj) {
           topicState.selectedTopicId = null;
           topicState.selectedSubtopic = null;
         }
-        paintTopicSubjectChips();
         if (topicPoolsCache[subj]) {
           topicState.subject = subj;
           topicState.pools = topicPoolsCache[subj];
@@ -2139,7 +2012,7 @@ void main(){
         topicPoolsLoading[subj] = true;
         window.CYSupa.getTopicPools(subj).then(function (res) {
           topicPoolsLoading[subj] = false;
-          if (topicSubject !== subj) return; /* subject changed while loading */
+          if (subj !== currentSubject) return; /* subject changed while loading */
           if (!res || !res.ok || !res.pools) { sec.hidden = true; return; }
           topicPoolsCache[subj] = res.pools;
           topicState.subject = subj;
@@ -2161,97 +2034,11 @@ void main(){
         if (topicPerfCache[subj] || topicPerfFailed[subj]) return;
         if (!window.CYSupa || !window.CYSupa.getMyTopicPerformance) return;
         window.CYSupa.getMyTopicPerformance(subj).then(function (res) {
-          if (topicSubject !== subj) return; /* subject changed while loading */
+          if (subj !== currentSubject) return; /* subject changed while loading */
           if (!res || !res.ok || !res.rows) { topicPerfFailed[subj] = true; return; }
           topicPerfCache[subj] = res.rows;
           renderTopicList();
         }).catch(function () { topicPerfFailed[subj] = true; });
-      }
-      /* ---------- Shared recommendations (IA 2026-12-04) ----------
-         ONE source for "what to work on next" — the mock home
-         "Recommended for You", the mock results weak areas, and the
-         dashboard card all read the same numbers:
-         CYSupa.getTopicRecommendations(subject) when it exists
-         (weakest first, attempted >= 5), otherwise the same
-         filter/sort done inline over getMyTopicPerformance rows.
-         Only whole-topic rows are shown: Start Practice opens a
-         whole topic. Rows are cached per subject and cleared on
-         submit, like the performance cache. Never throws. */
-      function normalizeRecRows(rows) {
-        if (!rows || !rows.length) return [];
-        var out = [];
-        rows.forEach(function (r) {
-          if (!r) return;
-          if (r.subtopic) return; /* subtopic rows: no whole-topic practice target */
-          var attempted = r.attempted || 0;
-          if (attempted < 5) return;
-          var acc = (typeof r.accuracy === 'number') ? r.accuracy : (attempted ? (r.correct || 0) / attempted : null);
-          if (acc == null) return;
-          out.push({
-            topicId: r.topicId || r.topic_id,
-            topicName: r.topicName || r.topic_name || 'Topic',
-            attempted: attempted, correct: r.correct || 0, accuracy: acc
-          });
-        });
-        out.sort(function (a, b) {
-          if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
-          return b.attempted - a.attempted;
-        });
-        return out;
-      }
-      function fetchRecommendedTopics(subject) {
-        if (recCache[subject]) return Promise.resolve(recCache[subject]);
-        return new Promise(function (resolve) {
-          function done(rows) {
-            var norm = normalizeRecRows(rows);
-            recCache[subject] = norm;
-            resolve(norm);
-          }
-          function fallback() {
-            if (window.CYSupa && window.CYSupa.getMyTopicPerformance) {
-              var p;
-              try { p = window.CYSupa.getMyTopicPerformance(subject); } catch (e) { p = null; }
-              if (p && p.then) {
-                p.then(function (res) { done(res && res.ok && res.rows ? res.rows : []); }).catch(function () { done([]); });
-              } else done([]);
-            } else done([]);
-          }
-          if (window.CYSupa && window.CYSupa.getTopicRecommendations) {
-            var p2;
-            try { p2 = window.CYSupa.getTopicRecommendations(subject); } catch (e) { p2 = null; }
-            if (p2 && p2.then) p2.then(function (rows) { done(rows || []); }).catch(fallback);
-            else fallback();
-          } else fallback();
-        });
-      }
-      function renderRecommended() {
-        var box = $('recommended-list');
-        if (!box) return;
-        var subj = topicSubject || 'psychology';
-        fetchRecommendedTopics(subj).then(function (rows) {
-          if ((topicSubject || 'psychology') !== subj) return; /* stale */
-          paintRecommended(rows, subj);
-        }).catch(function () {});
-      }
-      function paintRecommended(rows, subj) {
-        var box = $('recommended-list');
-        if (!box) return;
-        if (!rows || !rows.length) {
-          box.innerHTML = '<p class="home-note">Take a topic test first \u2014 recommendations appear after 5 answered questions in a topic.</p>';
-          return;
-        }
-        var html = '';
-        rows.slice(0, 5).forEach(function (r) {
-          var pct = Math.round(r.accuracy * 100);
-          html += '<article class="offline-card weak-row"><div class="top"><h3>' + esc(r.topicName) + '</h3><span class="badge locked">' + pct + '% \u00b7 ' + r.attempted + ' answered</span></div>' +
-            '<div class="meta">' + esc(SUBJECT_NAMES[subj] || subj) + ' \u00b7 Topic practice</div>' +
-            '<div class="row"><button type="button" class="dl-btn" data-rec-topic="' + esc(r.topicId) + '">Start practice</button></div></article>';
-        });
-        box.innerHTML = html;
-        var btns = box.querySelectorAll('[data-rec-topic]');
-        for (var k = 0; k < btns.length; k++) {
-          btns[k].addEventListener('click', function () { openTopicPractice(subj, this.getAttribute('data-rec-topic')); });
-        }
       }
       function topicPerfLine(p) {
         var perf = topicPerfCache[topicState.subject];
@@ -2270,22 +2057,8 @@ void main(){
         if (!list || !topicState.pools) return;
         var detail = $('topic-detail');
         if (detail && !topicState.selectedTopicId) { detail.hidden = true; detail.innerHTML = ''; }
-        /* Topic search (IA 2026-12-04): filter by topic name or any
-           subtopic name, case-insensitive. An empty query shows all. */
-        var q = (topicState.search || '').trim().toLowerCase();
-        var pools = topicState.pools;
-        if (q) {
-          pools = pools.filter(function (p) {
-            if ((p.topic_name || '').toLowerCase().indexOf(q) >= 0) return true;
-            var subs = p.subtopics || [];
-            for (var si = 0; si < subs.length; si++) {
-              if ((subs[si].subtopic || '').toLowerCase().indexOf(q) >= 0) return true;
-            }
-            return false;
-          });
-        }
         var groups = [], byKey = {};
-        pools.forEach(function (p) {
+        topicState.pools.forEach(function (p) {
           var key = p.paper + ':' + p.unit;
           if (!byKey[key]) { byKey[key] = { label: topicGroupLabel(p), topics: [] }; groups.push(byKey[key]); }
           byKey[key].topics.push(p);
@@ -2312,9 +2085,7 @@ void main(){
           });
           html += '</div>';
         });
-        if (!groups.length) html = (topicState.search && topicState.search.trim())
-          ? '<p class="home-note">No topics match &ldquo;' + esc(topicState.search.trim()) + '&rdquo; in this subject.</p>'
-          : '<p class="home-note">No topics listed for this subject yet.</p>';
+        if (!groups.length) html = '<p class="home-note">No topics listed for this subject yet.</p>';
         list.innerHTML = html;
         var btns = list.querySelectorAll('[data-topic]');
         for (var i = 0; i < btns.length; i++) {
@@ -2409,7 +2180,6 @@ void main(){
          the "Start practice" buttons in the weak-areas section). */
       function openTopicPractice(subject, topicId) {
         currentSubject = subject;
-        topicSubject = subject;
         pendingTopicPreselect = topicId;
         try {
           if (window.history && window.history.replaceState) {
@@ -2471,37 +2241,6 @@ void main(){
         $('load-back').addEventListener('click', function () { $('load-overlay').style.display = 'none'; showScreen('home'); });
       }
 
-      /* ---------- Breadcrumbs (IA 2026-12-04) ----------
-         One slim row on the exam screen, where depth exists:
-         Mock Tests › Psychology › Mock Test 1 (exam),
-         Mock Tests › Topic practice › Intelligence (topic),
-         Mock Tests › Previous Year Papers › June 2026 (PYP).
-         Segments link back to the home / shelf; the last segment
-         is the current page. The results screen gets no breadcrumb
-         beyond its Back links. */
-      function renderBreadcrumb() {
-        var crumb = $('exam-crumb');
-        if (!crumb) return;
-        if (!exam) { crumb.innerHTML = ''; return; }
-        var home = '<a href="/changexed/mock-tests/">Mock Tests</a>';
-        var sep = '<span class="crumb-sep" aria-hidden="true"> \u203a </span>';
-        var mid = '', cur = '';
-        if (exam.mode === 'topic') {
-          mid = '<a href="/changexed/mock-tests/?subject=' + encodeURIComponent(exam.subject) + '">Topic practice</a>';
-          cur = esc(exam.topicName || 'Topic practice');
-        } else if (exam.subject === PYP_SUBJECT) {
-          mid = '<a href="/changexed/mock-tests/#pyp-section">Previous Year Papers</a>';
-          cur = 'June 2026';
-        } else if (exam.subject === P1_2026_SUBJECT) {
-          mid = '<a href="/changexed/mock-tests/#pyp-section">Previous Year Papers</a>';
-          cur = esc(p1SetLabel(exam.setNum));
-        } else {
-          mid = '<a href="/changexed/mock-tests/?subject=' + encodeURIComponent(exam.subject) + '">' + esc(SUBJECT_NAMES[exam.subject] || exam.subject) + '</a>';
-          cur = esc(setLabel(exam.subject, exam.setNum));
-        }
-        crumb.innerHTML = home + sep + mid + sep + '<span aria-current="page">' + cur + '</span>';
-      }
-
       /* ---------- Screen switching ---------- */
       function showScreen(name) {
         /* Leaving the exam always exits Focus Mode, or the results/home
@@ -2520,132 +2259,94 @@ void main(){
         for (var i = 0; i < screens.length; i++) {
           $('screen-' + screens[i]).className = 'screen' + (screens[i] === name ? ' active' : '');
         }
-        if (name === 'exam') renderBreadcrumb();
         safeScrollTop();
       }
 
-      /* ---------- Home (IA 2026-12-04): subject grid, topic practice
-         above the set grid, Previous Year Papers as one group, shelf,
-         recommendations, history, offline. ---------- */
-      function subjectBest(slug) {
-        var best = loadBest(), top = null;
-        for (var n = 1; n <= 20; n++) {
-          var b = best[slug + ':' + n];
-          if (b && (!top || b.score > top.score)) top = b;
+      /* ---------- Home: subject dropdown + that subject's 20 sets ---------- */
+      function renderHome() {
+        var best = loadBest();
+        var sel = $('subject-select');
+        if (sel) sel.value = currentSubject || '';
+        var title = $('set-section-title');
+        if (!currentSubject) {
+          if (title) title.textContent = 'Choose a subject to see its mock tests';
+          $('set-grid').innerHTML = '<p class="home-note" style="grid-column: 1 / -1;">Pick a subject from the dropdown above \u2014 its mock tests will appear here.</p>';
+          var ts0 = $('topic-section');
+          if (ts0) ts0.hidden = true;
+          return;
         }
-        return top;
-      }
-      function renderSubjectGrid() {
-        var grid = $('subject-grid');
-        if (!grid) return;
+        var cfg = subjectConfig(currentSubject);
+        if (title) title.textContent = (currentSubject === P1_2026_SUBJECT) ? 'Previous Year Papers \u2014 Paper 1 (June 2026)' : ('Choose a mock test \u2014 ' + SUBJECT_NAMES[currentSubject]);
         var html = '';
-        SUBJECTS.forEach(function (s) {
-          var b = subjectBest(s.slug);
-          html += '<article class="set-card subject-card' + (currentSubject === s.slug ? ' selected' : '') + '" data-subject-card="' + s.slug + '" tabindex="0" role="button" aria-label="' + esc(s.name) + ' mock tests"' + (currentSubject === s.slug ? ' aria-current="true"' : '') + '>' +
-            '<div class="top"><h3>' + esc(s.name) + '</h3><span class="badge fresh">20 tests</span></div>' +
-            '<div class="meta">Subject code ' + esc(s.code) + ' \u00b7 Paper 1 + Paper 2 \u00b7 150 questions each</div>' +
-            (b ? '<div class="best">Best score: <b>' + b.score + ' / 300</b> (' + b.pct + '%)</div>'
-               : '<div class="best" style="color:var(--ink-soft)">No attempt yet \u2014 best score will appear here.</div>') +
-            '</article>';
-        });
-        /* The Previous Year Papers card opens the group below — it is
-           not a subject, so it never becomes the selected shelf. */
-        html += '<article class="set-card subject-card" data-subject-card="__pyp" tabindex="0" role="button" aria-label="Previous Year Papers">' +
-          '<div class="top"><h3>Previous Year Papers</h3><span class="badge fresh">June 2026</span></div>' +
-          '<div class="meta">The real June 2026 paper + all 15 Paper 1 shifts</div>' +
-          '<div class="best" style="color:var(--ink-soft)">1 full paper \u00b7 15 shifts \u00b7 English only</div>' +
-          '</article>';
-        grid.innerHTML = html;
-        var cards = grid.querySelectorAll('[data-subject-card]');
-        for (var i = 0; i < cards.length; i++) {
-          (function (card) {
-            function pick() {
-              var slug = card.getAttribute('data-subject-card');
-              if (slug === '__pyp') { safeScrollToEl($('pyp-section')); return; }
-              selectSubject(slug, true);
-            }
-            card.addEventListener('click', pick);
-            card.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
-            });
-          })(cards[i]);
-        }
-      }
-      function selectSubject(slug, scroll) {
-        if (!isRealSubject(slug) && slug !== P1_2026_SUBJECT) return;
-        currentSubject = slug;
-        if (isRealSubject(slug)) topicSubject = slug;
-        setSubjectUrl(slug);
-        renderHome();
-        if (scroll) safeScrollToEl($('shelf-section'));
-      }
-      /* Previous Year Paper card (was inside the Psychology shelf):
-         the real June 2026 paper, 29 June 2026 Shift 2. Its own card
-         — not "Set 21" — and no language picker or offline button
-         (English only, online only in v1). */
-      function pypCardHTML(best) {
-        var pb = best[PYP_SUBJECT + ':' + PYP_SET];
-        return '<article class="set-card">' +
-          '<div class="top"><h3>Previous Year Paper \u2014 June 2026</h3>' +
-          (pb ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
-          '<div class="meta">Paper 1 + Paper 2 \u00b7 150 questions \u00b7 300 marks \u00b7 180 min \u00b7 29 June 2026, Shift 2</div>' +
-          (pb ? '<div class="best">Best score: <b>' + pb.score + ' / 300</b> (' + pb.pct + '%)</div>'
-             : '<div class="best" style="color:var(--ink-soft)">The real June 2026 paper, as held \u2014 English only.</div>') +
-          '<button type="button" class="start-btn" id="pyp-start-btn">' + (pb ? 'Retake June 2026 paper' : 'Start June 2026 paper') + '</button>' +
-          '</article>';
-      }
-      /* One card per June 2026 Paper 1 shift: date + shift, the real
-         question count (four shifts lost questions NTA dropped), best
-         score like any other set card. English only, online only. */
-      function p1ShiftCardsHTML(best) {
-        var html = '<p class="home-note" style="grid-column: 1 / -1;">The real Paper 1 from all 15 June 2026 shifts \u2014 English only, online only. Each shift is a 60-minute test, 2 marks per question.</p>';
-        P1_2026_SETS.forEach(function (s) {
-          var b = best[P1_2026_SUBJECT + ':' + s.n];
-          var maxMarks = s.q * 2;
-          html += '<article class="set-card">' +
-            '<div class="top"><h3>' + esc(p1SetLabel(s.n)) + '</h3>' +
-            (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
-            '<div class="meta">Paper 1 \u00b7 ' + s.q + ' questions \u00b7 ' + maxMarks + ' marks \u00b7 60 min' + (s.dropped ? ' \u00b7 ' + s.dropped + ' dropped by NTA' : '') + '</div>' +
-            (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + maxMarks + '</b> (' + b.pct + '%)</div>'
-               : '<div class="best" style="color:var(--ink-soft)">The real June 2026 Paper 1 shift \u2014 English only.</div>') +
-            '<button type="button" class="start-btn" data-p1-set="' + s.n + '">' + (b ? 'Retake Paper 1 \u2014 ' + s.date + ' ' + s.shift : 'Start Paper 1 \u2014 ' + s.date + ' ' + s.shift) + '</button>' +
-            '</article>';
-        });
-        return html;
-      }
-      function renderPypSection(best) {
-        var grid = $('pyp-grid');
-        if (!grid) return;
-        grid.innerHTML = pypCardHTML(best) + p1ShiftCardsHTML(best);
-        var pypBtn = $('pyp-start-btn');
-        if (pypBtn) pypBtn.addEventListener('click', function () { startPypSet(); });
-        var p1Btns = grid.querySelectorAll('.start-btn[data-p1-set]');
-        for (var i = 0; i < p1Btns.length; i++) {
-          p1Btns[i].addEventListener('click', function () { startP1Set(parseInt(this.getAttribute('data-p1-set'), 10)); });
-        }
-      }
-      function resumeCardHTML() {
         var saved = loadSavedExam();
-        if (!saved || !(saved.subject === currentSubject || (currentSubject === 'psychology' && saved.subject === PYP_SUBJECT))) return '';
-        return '<article class="set-card" style="border-color:var(--purple)">' +
-          '<div class="top"><h3>Resume ' + setLabel(saved.subject, saved.setNum) + '</h3><span class="badge fresh">In progress</span></div>' +
-          '<div class="meta">You have an unfinished attempt in this test. Your answers so far are saved on this device.</div>' +
-          '<button type="button" class="start-btn" id="resume-exam-btn">Resume ' + setLabel(saved.subject, saved.setNum) + '</button> ' +
-          '<button type="button" class="start-btn lock-btn" id="discard-exam-btn">Discard</button>' +
-          '</article>';
-      }
-      function wireShelfButtons() {
-        var grid = $('set-grid');
-        if (!grid) return;
-        var btns = grid.querySelectorAll('.start-btn[data-set]');
+        if (saved && (saved.subject === currentSubject || (currentSubject === 'psychology' && saved.subject === PYP_SUBJECT))) {
+          html += '<article class="set-card" style="border-color:var(--purple)">' +
+            '<div class="top"><h3>Resume ' + setLabel(saved.subject, saved.setNum) + '</h3><span class="badge fresh">In progress</span></div>' +
+            '<div class="meta">You have an unfinished attempt in this test. Your answers so far are saved on this device.</div>' +
+            '<button type="button" class="start-btn" id="resume-exam-btn">Resume ' + setLabel(saved.subject, saved.setNum) + '</button> ' +
+            '<button type="button" class="start-btn lock-btn" id="discard-exam-btn">Discard</button>' +
+            '</article>';
+        }
+        if (currentSubject === P1_2026_SUBJECT) {
+          /* One card per June 2026 Paper 1 shift: date + shift, the real
+             question count (four shifts lost questions NTA dropped), best
+             score like any other set card. English only, online only. */
+          html += '<p class="home-note" style="grid-column: 1 / -1;">The real Paper 1 from all 15 June 2026 shifts \u2014 English only, online only. Each shift is a 60-minute test, 2 marks per question.</p>';
+          P1_2026_SETS.forEach(function (s) {
+            var b = best[P1_2026_SUBJECT + ':' + s.n];
+            var maxMarks = s.q * 2;
+            html += '<article class="set-card">' +
+              '<div class="top"><h3>' + esc(p1SetLabel(s.n)) + '</h3>' +
+              (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
+              '<div class="meta">Paper 1 \u00b7 ' + s.q + ' questions \u00b7 ' + maxMarks + ' marks \u00b7 60 min' + (s.dropped ? ' \u00b7 ' + s.dropped + ' dropped by NTA' : '') + '</div>' +
+              (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + maxMarks + '</b> (' + b.pct + '%)</div>'
+                 : '<div class="best" style="color:var(--ink-soft)">The real June 2026 Paper 1 shift \u2014 English only.</div>') +
+              '<button type="button" class="start-btn" data-p1-set="' + s.n + '">' + (b ? 'Retake Paper 1 \u2014 ' + s.date + ' ' + s.shift : 'Start Paper 1 \u2014 ' + s.date + ' ' + s.shift) + '</button>' +
+              '</article>';
+          });
+        } else {
+        for (var n = 1; n <= cfg.sets; n++) {
+          var b = best[currentSubject + ':' + n];
+          html += '<article class="set-card">' +
+            '<div class="top"><h3>Mock Test ' + n + '</h3>' +
+            (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Not attempted</span>') + '</div>' +
+            '<div class="meta">Paper 1 + Paper 2 \u00b7 ' + cfg.totalQ + ' questions \u00b7 ' + (cfg.totalQ * 2) + ' marks \u00b7 ' + cfg.timeMin + ' min</div>' +
+            (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + (cfg.totalQ * 2) + '</b> (' + b.pct + '%)</div>'
+               : '<div class="best" style="color:var(--ink-soft)">No attempt yet \u2014 best score will appear here.</div>') +
+            '<button type="button" class="start-btn" data-set="' + n + '">' + (b ? 'Retake Mock Test ' + n : 'Start Mock Test ' + n) + '</button>' +
+            (hindiAvailable(currentSubject, n) ?
+              '<div class="lang-pick" data-lang-pick="' + n + '" title="Choose the question language">' +
+              '<button type="button" data-lang="en"' + (getLangChoice(currentSubject, n) === 'en' ? ' class="on"' : '') + '>English</button>' +
+              '<button type="button" data-lang="hi"' + (getLangChoice(currentSubject, n) === 'hi' ? ' class="on"' : '') + '>हिंदी</button></div>' : '') +
+            '<button type="button" class="dl-btn" data-dl-set="' + n + '" data-dl-subject="' + currentSubject + '">Download for offline</button>' +
+            '</article>';
+        }
+        /* Previous Year Paper card (Psychology only): the real June 2026
+           paper, 29 June 2026 Shift 2. Its own card — not "Set 21" — and
+           no language picker or offline button (English only, online
+           only in v1). */
+        if (currentSubject === 'psychology') {
+          var pb = best[PYP_SUBJECT + ':' + PYP_SET];
+          html += '<article class="set-card">' +
+            '<div class="top"><h3>Previous Year Paper \u2014 June 2026</h3>' +
+            (pb ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
+            '<div class="meta">Paper 1 + Paper 2 \u00b7 150 questions \u00b7 300 marks \u00b7 180 min \u00b7 29 June 2026, Shift 2</div>' +
+            (pb ? '<div class="best">Best score: <b>' + pb.score + ' / 300</b> (' + pb.pct + '%)</div>'
+               : '<div class="best" style="color:var(--ink-soft)">The real June 2026 paper, as held \u2014 English only.</div>') +
+            '<button type="button" class="start-btn" id="pyp-start-btn">' + (pb ? 'Retake June 2026 paper' : 'Start June 2026 paper') + '</button>' +
+            '</article>';
+        }
+        }
+        $('set-grid').innerHTML = html;
+        var btns = $('set-grid').querySelectorAll('.start-btn[data-set]');
         for (var i = 0; i < btns.length; i++) {
           btns[i].addEventListener('click', function () { startSet(parseInt(this.getAttribute('data-set'), 10)); });
         }
-        var p1Btns = grid.querySelectorAll('.start-btn[data-p1-set]');
+        var p1Btns = $('set-grid').querySelectorAll('.start-btn[data-p1-set]');
         for (var p1i = 0; p1i < p1Btns.length; p1i++) {
           p1Btns[p1i].addEventListener('click', function () { startP1Set(parseInt(this.getAttribute('data-p1-set'), 10)); });
         }
-        var picks = grid.querySelectorAll('[data-lang-pick]');
+        var picks = $('set-grid').querySelectorAll('[data-lang-pick]');
         for (var pi = 0; pi < picks.length; pi++) {
           (function (pick) {
             var pbtns = pick.querySelectorAll('button');
@@ -2664,55 +2365,14 @@ void main(){
         if (resumeBtn) resumeBtn.addEventListener('click', function () { var s = loadSavedExam(); if (s) resumeSavedExam(s); });
         var discardBtn = $('discard-exam-btn');
         if (discardBtn) discardBtn.addEventListener('click', function () { clearSavedExam(); renderHome(); });
-      }
-      function renderHome() {
-        var best = loadBest();
-        renderSubjectGrid();
-        var sel = $('subject-select');
-        if (sel) sel.value = currentSubject || '';
-        var title = $('set-section-title');
-        var grid = $('set-grid');
-        if (!currentSubject) {
-          if (title) title.textContent = 'Choose a subject to see its mock tests';
-          if (grid) grid.innerHTML = '<p class="home-note" style="grid-column: 1 / -1;">Pick a subject from the grid above \u2014 its mock tests will appear here.</p>';
-        } else if (currentSubject === P1_2026_SUBJECT) {
-          /* Legacy deep link ?subject=paper1-june2026: the 15 shifts
-             still render as a shelf, as before — the picker no longer
-             offers it, and the same shifts live in the Previous Year
-             Papers group above. */
-          if (title) title.textContent = 'Previous Year Papers \u2014 Paper 1 (June 2026)';
-          grid.innerHTML = resumeCardHTML() + p1ShiftCardsHTML(best);
-          wireShelfButtons();
-        } else {
-          var cfg = subjectConfig(currentSubject);
-          if (title) title.textContent = 'Choose a mock test \u2014 ' + SUBJECT_NAMES[currentSubject];
-          var html = resumeCardHTML();
-          for (var n = 1; n <= cfg.sets; n++) {
-            var b = best[currentSubject + ':' + n];
-            html += '<article class="set-card">' +
-              '<div class="top"><h3>Mock Test ' + n + '</h3>' +
-              (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Not attempted</span>') + '</div>' +
-              '<div class="meta">Paper 1 + Paper 2 \u00b7 ' + cfg.totalQ + ' questions \u00b7 ' + (cfg.totalQ * 2) + ' marks \u00b7 ' + cfg.timeMin + ' min</div>' +
-              (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + (cfg.totalQ * 2) + '</b> (' + b.pct + '%)</div>'
-                 : '<div class="best" style="color:var(--ink-soft)">No attempt yet \u2014 best score will appear here.</div>') +
-              '<button type="button" class="start-btn" data-set="' + n + '">' + (b ? 'Retake Mock Test ' + n : 'Start Mock Test ' + n) + '</button>' +
-              (hindiAvailable(currentSubject, n) ?
-                '<div class="lang-pick" data-lang-pick="' + n + '" title="Choose the question language">' +
-                '<button type="button" data-lang="en"' + (getLangChoice(currentSubject, n) === 'en' ? ' class="on"' : '') + '>English</button>' +
-                '<button type="button" data-lang="hi"' + (getLangChoice(currentSubject, n) === 'hi' ? ' class="on"' : '') + '>\u0939\u093f\u0902\u0926\u0940</button></div>' : '') +
-              '<button type="button" class="dl-btn" data-dl-set="' + n + '" data-dl-subject="' + currentSubject + '">Download for offline</button>' +
-              '</article>';
-          }
-          grid.innerHTML = html;
-          wireShelfButtons();
-          wireDownloadButtons();
-        }
-        renderPypSection(best);
+        var pypBtn = $('pyp-start-btn');
+        if (pypBtn) pypBtn.addEventListener('click', function () { startPypSet(); });
+        wireDownloadButtons();
         renderOfflineSection();
-        /* Topic practice is subject-filtered, not shelf-gated: it shows
-           for the topic subject even before any shelf is picked. */
-        loadTopicPools();
-        renderRecommended();
+        /* No topic practice for the Paper 1 shifts: they are past papers,
+           not bank sets, so the topic picker stays hidden. */
+        if (currentSubject === P1_2026_SUBJECT) { var tsP1 = $('topic-section'); if (tsP1) tsP1.hidden = true; }
+        else { loadTopicPools(); }
       }
 
       /* ---------- Offline downloads + sync (2026-11-25) ----------
@@ -3492,7 +3152,6 @@ void main(){
              performance rows so the topic cards re-fetch next time. */
           delete topicPerfCache[subject];
           delete topicPerfFailed[subject];
-          delete recCache[subject];
           lastResult = { kind: 'mock', subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
           saveBest(subject, setNum, r.score, r.pct);
           renderResults();
@@ -3522,7 +3181,6 @@ void main(){
              cached performance rows so the topic cards re-fetch. */
           delete topicPerfCache[subject];
           delete topicPerfFailed[subject];
-          delete recCache[subject];
           lastResult = {
             kind: 'topic', subject: subject, topicId: topicId, topicName: topicName,
             topicSubtopic: subtopic, count: count, timed: timed, lang: lang,
@@ -3567,12 +3225,6 @@ void main(){
          the synced attempt. Never show a locally computed score. */
       function renderPendingResults() {
         var r = lastResult;
-        /* A pending (offline) result has no weak areas: the rollup
-           only updates after the server grades the synced attempt. */
-        var wb = $('weak-areas');
-        if (wb) { wb.hidden = true; }
-        var wl = $('weak-list');
-        if (wl) wl.innerHTML = '';
         $('filter-row').style.display = 'none';
         $('res-set-name').textContent = setLabel(r.subject, r.setNum) + ' \u00b7 ' + SUBJECT_NAMES[r.subject] + (r.auto ? ' \u00b7 Time up \u2014 auto-submitted' : ' \u00b7 Offline attempt');
         $('res-score').textContent = '\u2014';
@@ -3629,7 +3281,7 @@ void main(){
           $('res-wrong').textContent = r.wrong;
           $('res-skipped').textContent = r.skipped;
           $('btn-retry').textContent = 'Retry this topic';
-          renderWeakAreas(r);
+          renderTopicWeakArea(r);
           renderReview('all');
           var tfbtns = $('filter-row').querySelectorAll('button');
           for (var ti = 0; ti < tfbtns.length; ti++) {
@@ -3664,41 +3316,85 @@ void main(){
         renderWeakAreas(r);
       }
 
-      /* ---------- "Let's Improve Your Weak Areas" (IA 2026-12-04) ----------
-         One system, three surfaces: the results weak areas read the
-         SAME shared helper as the home "Recommended for You" and the
-         dashboard card — the caller's own topic rollup, weakest
-         first, attempted >= 5. The results screen shows only the
-         rows below 60% (it is a weak-areas list, not a leaderboard);
-         with none below 60% — or no data at all — the section stays
-         hidden. The old attempt-local logic (per-set classification
-         join + the topic-only renderTopicWeakArea) is gone: a topic
-         result now shows the same rollup-backed list as a mock
-         result. Never fabricates numbers; a failed fetch hides the
-         section and the results never break on it. */
+      /* ---------- Weak area on a TOPIC result (Stage 4) ----------
+         A topic test has no setNum, so the mock flow's per-set
+         classification join cannot run here. The topic just taken IS
+         the unit: if the user scored below 60% over answered
+         questions, it is listed with a Start Practice button back
+         into the same topic. At 60% or above (or all skipped) the
+         section stays hidden. */
+      function renderTopicWeakArea(r) {
+        var box = $('weak-areas'), list = $('weak-list');
+        if (!box || !list) return;
+        box.hidden = true;
+        list.innerHTML = '';
+        var answered = r.correct + r.wrong;
+        if (!answered) return;
+        var pct = Math.round(r.correct / answered * 1000) / 10;
+        if (pct >= 60) return;
+        var meta = SUBJECT_NAMES[r.subject] + ' · Topic practice' + (r.topicSubtopic ? ' · ' + r.topicSubtopic : '');
+        list.innerHTML = '<article class="offline-card weak-row"><div class="top"><h3>' + esc(r.topicName) + '</h3><span class="badge locked">' + pct + '% · ' + answered + ' answered</span></div>' +
+          '<div class="meta">' + esc(meta) + '</div>' +
+          '<div class="row"><button type="button" class="dl-btn" data-weak-topic="' + esc(r.topicId) + '">Start practice</button></div></article>';
+        var btn = list.querySelector('[data-weak-topic]');
+        if (btn) btn.addEventListener('click', function () { openTopicPractice(r.subject, this.getAttribute('data-weak-topic')); });
+        box.hidden = false;
+      }
+
+      /* ---------- "Let's Improve Your Weak Areas" (Stage 4) ----------
+         Attempt-local only: the mock review just graded is joined to the
+         set's classifications by question_index, per-topic accuracy for
+         THIS attempt is computed, and topics below 60% (over answered
+         questions) are listed with a Start Practice button that deep-links
+         into the topic picker. No status labels, no recommendations, no
+         dashboard view — the threshold engine is Stage 6. A failed
+         classifications fetch leaves the section hidden; results never
+         break on it. */
       function renderWeakAreas(r) {
         var box = $('weak-areas'), list = $('weak-list');
         if (!box || !list) return;
         box.hidden = true;
         list.innerHTML = '';
-        /* The PYP paper and the Paper 1 shifts have no rollup of
-           their own — their topics belong to the Psychology rollup. */
-        var subj = r.subject;
-        if (subj === PYP_SUBJECT || subj === P1_2026_SUBJECT) subj = 'psychology';
-        fetchRecommendedTopics(subj).then(function (rows) {
-          var weak = rows.filter(function (w) { return w.accuracy < 0.6; }).slice(0, 5);
+        if (!window.CYSupa || !window.CYSupa.getSetClassifications) return;
+        if (!r.qs || !r.answers) return;
+        window.CYSupa.getSetClassifications(r.subject, r.setNum).then(function (res) {
+          if (!res || !res.ok || !res.rows) return;
+          var byTopic = {};
+          for (var i = 0; i < r.qs.length; i++) {
+            var row = (i < res.rows.length && res.rows[i].question_index === i) ? res.rows[i] : null;
+            if (!row) {
+              for (var j = 0; j < res.rows.length; j++) {
+                if (res.rows[j].question_index === i) { row = res.rows[j]; break; }
+              }
+            }
+            if (!row || !row.topic_id) continue; /* no verified topic: nothing to practise */
+            var t = byTopic[row.topic_id];
+            if (!t) t = byTopic[row.topic_id] = { id: row.topic_id, name: row.topic || 'Topic', answered: 0, correct: 0, paper: r.qs[i].paper, unit: r.qs[i].unit };
+            var a = r.answers[i];
+            if (a == null || a < 0) continue; /* skipped: not judged */
+            t.answered++;
+            if (a === r.qs[i].ans) t.correct++;
+          }
+          var weak = [];
+          for (var id in byTopic) {
+            var w = byTopic[id];
+            if (w.answered >= 1) {
+              w.pct = Math.round(w.correct / w.answered * 1000) / 10;
+              if (w.pct < 60) weak.push(w);
+            }
+          }
           if (!weak.length) return;
+          weak.sort(function (a, b) { return a.pct - b.pct; });
           var html = '';
           weak.forEach(function (w) {
-            var pct = Math.round(w.accuracy * 100);
-            html += '<article class="offline-card weak-row"><div class="top"><h3>' + esc(w.topicName) + '</h3><span class="badge locked">' + pct + '% \u00b7 ' + w.attempted + ' answered</span></div>' +
-              '<div class="meta">' + esc(SUBJECT_NAMES[subj] || subj) + ' \u00b7 Topic practice</div>' +
-              '<div class="row"><button type="button" class="dl-btn" data-weak-topic="' + esc(w.topicId) + '">Start practice</button></div></article>';
+            html += '<article class="offline-card weak-row"><div class="top"><h3>' + esc(w.name) + '</h3><span class="badge locked">' + w.pct + '% · ' + w.answered + ' answered</span></div>' +
+              '<div class="meta">' + (w.paper === 'P1' ? 'Paper 1' : 'Paper 2') + ' · Unit ' + esc(w.unit) + '</div>' +
+              '<div class="row"><button type="button" class="dl-btn" data-weak-topic="' + esc(w.id) + '">Start practice</button></div></article>';
           });
           list.innerHTML = html;
           var btns = list.querySelectorAll('[data-weak-topic]');
           for (var k = 0; k < btns.length; k++) {
-            btns[k].addEventListener('click', function () { openTopicPractice(subj, this.getAttribute('data-weak-topic')); });
+            btns[k].addEventListener('click', function () { openTopicPractice(r.subject, this.getAttribute('data-weak-topic')); });
           }
           box.hidden = false;
         }).catch(function () {});
@@ -3858,48 +3554,8 @@ void main(){
       if (subjectSel) {
         subjectSel.addEventListener('change', function () {
           var v = this.value;
-          if (SUBJECT_NAMES[v]) { selectSubject(v, false); safeScrollTop(); }
+          if (SUBJECT_NAMES[v]) { currentSubject = v; setSubjectUrl(v); renderHome(); safeScrollTop(); }
         });
-      }
-      /* Topic subject filter chips + search (IA 2026-12-04). The chips
-         switch the topic subject only; the search filters the topic
-         list in place. Both are wired once — the section itself is
-         shown/hidden by loadTopicPools. */
-      var topicChips = document.querySelectorAll('[data-topic-subject]');
-      for (var ci = 0; ci < topicChips.length; ci++) {
-        topicChips[ci].addEventListener('click', function () { setTopicSubject(this.getAttribute('data-topic-subject')); });
-      }
-      var topicSearch = $('topic-search');
-      if (topicSearch) {
-        topicSearch.addEventListener('input', function () {
-          topicState.search = topicSearch.value;
-          renderTopicList();
-        });
-      }
-      /* Preselect the profile target subject (IA 2026-12-04): a
-         signed-in user with a target subject opens on that subject's
-         shelf by default — unless a deep link was given or they
-         already picked a subject. Never throws; a missing profile
-         just means no preselect. */
-      function maybePreselectTargetSubject() {
-        if (deepLinkedSubject || currentSubject) return;
-        if (!window.CYSupa || !window.CYSupa.getUser || !window.CYSupa.getProfile) return;
-        var p;
-        try { p = window.CYSupa.getUser(); } catch (e) { return; }
-        if (!p || !p.then) return;
-        p.then(function (user) {
-          if (!user || !user.id) return null;
-          return window.CYSupa.getProfile(user.id);
-        }).then(function (profile) {
-          if (!profile || !profile.target_subject) return;
-          var t = profile.target_subject;
-          if (!isRealSubject(t)) return;
-          if (deepLinkedSubject || currentSubject) return;
-          profileTargetSubject = t;
-          topicSubject = t;
-          currentSubject = t;
-          renderHome();
-        }).catch(function () {});
       }
       try {
         var deepSubj = null;
@@ -3914,16 +3570,10 @@ void main(){
           for (var deepI = 0; deepI < SUBJECTS.length; deepI++) {
             if (SUBJECTS[deepI].slug === deepSubj) { currentSubject = deepSubj; break; }
           }
-          /* Legacy: ?subject=paper1-june2026 still opens the Paper 1
-             shifts shelf (the picker no longer offers it). */
-          if (!currentSubject && deepSubj === P1_2026_SUBJECT) currentSubject = P1_2026_SUBJECT;
         }
-        if (currentSubject) deepLinkedSubject = true;
-        topicSubject = (currentSubject && isRealSubject(currentSubject)) ? currentSubject : 'psychology';
         /* Topic deep link: ?subject=<slug>&topic=<topic_id> pre-selects a
            topic in the picker (used by the weak-areas Start Practice
-           buttons). Applied once the pools load. Without a subject, the
-           topic id's own prefix names its subject. */
+           buttons). Applied once the pools load. */
         try {
           var deepTopic = null;
           if (window.URLSearchParams) {
@@ -3932,13 +3582,7 @@ void main(){
             var deepT = window.location.search.match(/[?&]topic=([^&#]*)/);
             if (deepT) deepTopic = decodeURIComponent(deepT[1]);
           }
-          if (deepTopic) {
-            pendingTopicPreselect = deepTopic;
-            if (!currentSubject) {
-              var tp = deepTopic.split(':')[0];
-              if (isRealSubject(tp)) topicSubject = tp;
-            }
-          }
+          if (deepTopic && currentSubject) pendingTopicPreselect = deepTopic;
         } catch (e) {}
       } catch (e) {}
       /* Offline (2026-11-25): cache the app shell for offline opening,
@@ -3961,7 +3605,6 @@ void main(){
         });
       }
       renderHome();
-      maybePreselectTargetSubject();
       window.__booted = true;
       if (window.__bootTimer) { clearTimeout(window.__bootTimer); window.__bootTimer = null; }
     })();
