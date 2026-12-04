@@ -3961,6 +3961,27 @@ void main(){
         });
       }
       renderHome();
+      /* Resume deep link (?resume=1, from the dashboard "Continue where
+         you left off" card): jump straight into the saved exam instead
+         of landing on the shelf. Runs once on boot, only when a saved
+         exam exists for the linked subject; otherwise home stays put. */
+      try {
+        var deepResume = null;
+        if (window.URLSearchParams) {
+          deepResume = new URLSearchParams(window.location.search).get('resume');
+        } else if (window.location.search) {
+          var deepR = window.location.search.match(/[?&]resume=([^&#]*)/);
+          if (deepR) deepResume = decodeURIComponent(deepR[1]);
+        }
+        if (deepResume === '1') {
+          var savedResume = loadSavedExam();
+          if (savedResume) {
+            var resumeOk = (savedResume.subject === currentSubject) ||
+              (savedResume.subject === PYP_SUBJECT && (currentSubject === 'psychology' || deepSubj === PYP_SUBJECT));
+            if (resumeOk) resumeSavedExam(savedResume);
+          }
+        }
+      } catch (e) {}
       maybePreselectTargetSubject();
       window.__booted = true;
       if (window.__bootTimer) { clearTimeout(window.__bootTimer); window.__bootTimer = null; }
