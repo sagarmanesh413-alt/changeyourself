@@ -3694,7 +3694,11 @@ html[data-theme="light"] .dash-view-tabs { border-color: rgba(0, 0, 0, 0.10); ba
     var text = $('dash-continue-text');
     if (text) text.textContent = (SUBJECT_NAMES[saved.subject] || saved.subject) + ' \u00b7 Mock Test ' + saved.setNum + ' — ' + answered + ' of ' + total + ' answered \u00b7 ' + fmtDur(Math.round(left / 1000)) + ' left.';
     var link = $('dash-continue-link');
-    if (link) link.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(saved.subject);
+    /* Resume deep link: &resume=1 makes the mock app jump straight into
+       the saved exam (J2: 1 click from Overview). A PYP saved exam links
+       to the Psychology shelf, which is where its Resume card lives. */
+    var resumeSubj = (saved.subject === 'psychology-pyp-june2026') ? 'psychology' : saved.subject;
+    if (link) link.href = '/changexed/mock-tests/?subject=' + encodeURIComponent(resumeSubj) + '&resume=1';
   }
   /* My Practice / Mock tests: a subject grid of deep links (the shelves
      themselves live in the mock app). Counts come from ALL mock
