@@ -263,7 +263,20 @@
   <style>/* site chrome clearance */
 body{padding-top:84px !important;}
 
-html[data-theme="light"]{ --bg: #050505; --panel: #101013; --panel-2: #16161b; --line: #26262e; --line-soft: #1c1c22; --text: #f4f4f5; --muted: #a1a1aa; --faint: #71717a; --purple: #7c3aed; --purple-bright: #a78bfa; --purple-soft: rgba(124, 58, 237, 0.14); --green: #34d399; --green-soft: rgba(52, 211, 153, 0.12); --red: #f87171; --red-soft: rgba(248, 113, 113, 0.12); --radius: 14px; }
+html[data-theme="light"]{ --bg:#ffffff; --panel:#ffffff; --panel-2:#f4f4f6; --line:#e4e4e7; --line-soft:#e4e4e7; --text:#111111; --muted:#52525b; --faint:#71717a; --purple:#7c3aed; --purple-bright:#6d28d9; --purple-soft:rgba(124,58,237,.10); --green:#15803d; --green-soft:rgba(22,163,74,.10); --red:#dc2626; --red-soft:rgba(220,38,38,.08); --radius:14px; }
+
+/* header: the liquid-glass .nimbus-nav class (styles.css) sets
+   position:relative, which beats .nav's fixed — the header scrolled
+   away and sat 100px down here. Pin it back to the top. */
+.nav.nimbus-nav{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));}
+/* chrome buttons: the pages' generic button rules stretched Login /
+   the theme toggle (hub line-height, June min-height:44px) and
+   underlined them. */
+.nav .login-btn,.nav .theme-toggle{height:34px;min-height:0;line-height:normal;text-decoration:none;}
+
+/* light-mode: the page's white dot-grid vanishes on white; use dark dots
+   like the rest of the site in light mode. */
+html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1px,transparent 1px);}
 </style>
 </head>
   <body>
