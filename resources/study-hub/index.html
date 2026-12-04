@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>try{var t=localStorage.getItem("cy-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}}catch(e){}</script>
+<link rel="stylesheet" href="/styles.css">
 <style>
   :root{
     --bg:#09090d;
@@ -196,8 +198,20 @@
   .glossuse button{ background:none; border:none; color:var(--purple-hi); font-weight:600; padding:0; text-decoration:underline; font-size:.85rem; }
   .glosssearch{ width:100%; background:var(--card); border:1px solid var(--line2); border-radius:10px; color:var(--ink); padding:12px 14px; font-size:1rem; margin-top:12px; }
 </style>
+<style>/* site chrome clearance */
+body{padding-top:84px !important;}body{padding-bottom:70px !important;}
+</style>
 </head>
 <body>
+<nav class="nav">
+  <a class="logo" href="/" aria-label="ChangeYourself home"><img src="/logo.png" alt="ChangeYourself"></a>
+  <a class="nav-link" href="/about/">About</a>
+  <a class="nav-link" href="/pricing/">Pricing</a>
+  <a class="nav-link" href="/changexed/">ChangeXed</a>
+  <button class="login-btn" id="loginBtn" type="button">Login</button>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
+</nav>
+
 
 <div class="wrap">
   <!-- PLAN VIEW -->
@@ -702,5 +716,10 @@
   show('plan');
 })();
 </script>
+
+<footer class="footer"><div class="container"><div class="footer-links"><a href="/">Home</a><a href="/about/">About</a><a href="/pricing/">Pricing</a><a href="/changexed/mock-tests/">Mock Tests</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund/">Refund</a><a href="https://www.youtube.com/@ChangeXed" target="_blank" rel="noopener">Contact</a></div><img src="/logo.png" alt="ChangeYourself" class="footer-logo"><p class="footer-tag">ChangeYourself — Learn. Grow. Transform.</p><p class="footer-copy">© 2026 ChangeYourself.in</p></div></footer>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/main.js"></script>
 </body>
 </html>
