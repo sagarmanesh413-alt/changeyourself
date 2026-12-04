@@ -242,7 +242,19 @@
   <style>/* site chrome clearance */
 body{padding-top:84px !important;}
 
-html[data-theme="light"]{ --bg: #0b0b10; --surface: #13131b; --surface-2: #1a1a25; --border: #262633; --border-soft: #1e1e2a; --text: #f4f4f6; --muted: #a9a9b6; --faint: #74747f; --accent: #7c3aed; --accent-bright: #a78bfa; --accent-soft: rgba(124, 58, 237, 0.16); --amber: #e0a83e; --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+html[data-theme="light"]{ --bg:#ffffff; --surface:#ffffff; --surface-2:#f4f4f6; --border:#e4e4e7; --border-soft:#e4e4e7; --text:#111111; --muted:#52525b; --faint:#71717a; --accent:#7c3aed; --accent-bright:#6d28d9; --accent-soft:rgba(124,58,237,.10); --amber:#b45309; --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* header: the liquid-glass .nimbus-nav class (styles.css) sets
+   position:relative, which beats .nav's fixed — the header scrolled
+   away and sat 100px down here. Pin it back to the top. */
+.nav.nimbus-nav{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));}
+/* chrome buttons: the pages' generic button rules stretched Login /
+   the theme toggle (hub line-height, June min-height:44px) and
+   underlined them. */
+.nav .login-btn,.nav .theme-toggle{height:34px;min-height:0;line-height:normal;text-decoration:none;}
+
+/* light-mode: no literal-colour fixes needed (all buttons are purple
+   with white text; the page is fully var-driven). */
 </style>
 </head>
   <body>
