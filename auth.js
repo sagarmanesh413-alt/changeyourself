@@ -70,6 +70,7 @@
     "html[data-theme=\"light\"] .auth-mode button{border-color:rgba(0,0,0,.2);color:#52525b;}",
     "html[data-theme=\"light\"] .auth-mode button.on{border-color:#7c3aed;background:rgba(124,58,237,.12);color:#111111;}",
     "html[data-theme=\"light\"] .auth-modal .auth-subj-dd-btn{border-color:rgba(0,0,0,.2);background:rgba(0,0,0,.04);color:#111111;}",
+    "html[data-theme=\"light\"] .auth-modal .auth-subj-dd-chev{color:#6d28d9;}",
     "html[data-theme=\"light\"] .auth-modal .auth-subj-dd-list{background:#ffffff;border-color:rgba(0,0,0,.15);}",
     "html[data-theme=\"light\"] .auth-modal .auth-subj-dd-opt{color:#111111;}",
     "html[data-theme=\"light\"] .auth-modal .auth-subj-dd-opt:hover,html[data-theme=\"light\"] .auth-modal .auth-subj-dd-opt:focus{background:rgba(124,58,237,.12);}",
