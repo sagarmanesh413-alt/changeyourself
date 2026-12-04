@@ -201,7 +201,21 @@
 <style>/* site chrome clearance */
 body{padding-top:84px !important;}body{padding-bottom:70px !important;}
 
-html[data-theme="light"]{ --bg:#09090d; --bg2:#0e0e13; --card:#121218; --card2:#17171f; --line:#26262f; --line2:#33333f; --ink:#f4f4f5; --body:#c9c9d1; --muted:#9c9ca7; --faint:#6d6d78; --purple:#7c3aed; --purple-hi:#a78bfa; --purple-soft:rgba(124,58,237,.16); --green:#34d399; --green-bg:rgba(52,211,153,.12); --red:#f87171; --red-bg:rgba(248,113,113,.12); --amber:#fbbf24; --radius:14px; }
+html[data-theme="light"]{ --bg:#ffffff; --bg2:#f7f7f9; --card:#ffffff; --card2:#f4f4f6; --line:#e4e4e7; --line2:#d4d4d8; --ink:#111111; --body:#3f3f46; --muted:#52525b; --faint:#71717a; --purple:#7c3aed; --purple-hi:#6d28d9; --purple-soft:rgba(124,58,237,.10); --green:#15803d; --green-bg:rgba(22,163,74,.10); --red:#dc2626; --red-bg:rgba(220,38,38,.08); --amber:#b45309; --radius:14px; }
+
+/* header: the liquid-glass .nimbus-nav class (styles.css) sets
+   position:relative, which beats .nav's fixed — the header scrolled
+   away and sat 100px down here. Pin it back to the top. */
+.nav.nimbus-nav{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));}
+/* chrome buttons: the pages' generic button rules stretched Login /
+   the theme toggle (hub line-height, June min-height:44px) and
+   underlined them. */
+.nav .login-btn,.nav .theme-toggle{height:34px;min-height:0;line-height:normal;text-decoration:none;}
+
+/* light-mode fixes for literal colours in the page's own CSS */
+html[data-theme="light"] .bar{background:#e4e4e7;}
+html[data-theme="light"] .target span{color:#6d28d9;}
+html[data-theme="light"] .tabbar{background:rgba(255,255,255,.97);}
 </style>
 </head>
 <body>
