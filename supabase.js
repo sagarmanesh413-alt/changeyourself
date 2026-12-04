@@ -627,5 +627,139 @@
     }
   };
 
+  /* ---------- Completion marks (2026-12-05, migration 030) ----------
+     Permanent green checks for resource items (study-hub topics,
+     simple-notes units, DI types, June sets). Local-first dual-write:
+       - the local mirror (guarded store, key cy-progress-v1) is written
+         synchronously, so the check shows instantly and survives reloads
+         on this device even when offline or signed out.
+       - when signed in, the same key is upserted to user_completions;
+         load() merges the server keys into the mirror.
+     Mock sets and topic tests are NOT stored here — a submitted attempt
+     in test_attempts is the completion signal, so callers read attempts.
+     Offline limit (known): if the server write fails, the local mirror
+     keeps the check on this device but it is not synced — there is no
+     sync queue in this pass. Never throws, never prompts for sign-in. */
+  var PROGRESS_KEY = "cy-progress-v1";
+  var progressMap = null; /* key -> true, merged local + server */
+  var progressListeners = [];
+  function progressReadMirror() {
+    try {
+      var raw = store.getItem(PROGRESS_KEY);
+      if (!raw) return { u: null, keys: [] };
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.keys || !(parsed.keys instanceof Array)) return { u: null, keys: [] };
+      return { u: parsed.u || null, keys: parsed.keys };
+    } catch (e) { return { u: null, keys: [] }; }
+  }
+  function progressWriteMirror(u, keys) {
+    try { store.setItem(PROGRESS_KEY, JSON.stringify({ u: u || null, keys: keys })); } catch (e) {}
+  }
+  function progressKeys() {
+    if (!progressMap) {
+      progressMap = {};
+      progressReadMirror().keys.forEach(function (k) { if (typeof k === "string" && k) progressMap[k] = true; });
+    }
+    return Object.keys(progressMap);
+  }
+  function progressNotify() {
+    var keys = progressKeys();
+    progressListeners.slice().forEach(function (fn) {
+      try { fn(keys); } catch (e) {}
+    });
+  }
+  function progressServerUpsert(key, userId) {
+    return loadClient().then(function (c) {
+      if (!c) return;
+      return c.from("user_completions")
+        .upsert({ user_id: userId, item_key: key, completed_at: new Date().toISOString() }, { onConflict: "user_id,item_key" })
+        .then(function () {})
+        .catch(function () {});
+    }).catch(function () {});
+  }
+  function progressServerDelete(key, userId) {
+    return loadClient().then(function (c) {
+      if (!c) return;
+      return c.from("user_completions").delete().eq("user_id", userId).eq("item_key", key)
+        .then(function () {})
+        .catch(function () {});
+    }).catch(function () {});
+  }
+  var CYProgress = {
+    /* Synchronous read of the merged set (local mirror + anything
+       load() has merged in). Safe to call before load(). */
+    has: function (key) { progressKeys(); return !!progressMap[key]; },
+    all: function () { return progressKeys(); },
+    /* Mark complete: local mirror now, server when signed in. */
+    mark: function (key) {
+      if (!key || typeof key !== "string") return;
+      progressKeys();
+      if (!progressMap[key]) {
+        progressMap[key] = true;
+        progressWriteMirror(progressReadMirror().u, progressKeys());
+        progressNotify();
+      }
+      api.getUser().then(function (user) {
+        if (!user) return;
+        /* Remember whose mirror this is, so a different user signing in
+           on this device does not inherit these marks (see load()). */
+        var m = progressReadMirror();
+        if (!m.u) progressWriteMirror(user.id, progressKeys());
+        progressServerUpsert(key, user.id);
+      }).catch(function () {});
+    },
+    /* Remove a mark (local + server when signed in). No UI calls this
+       yet; the delete policy exists so unmarking can be added later. */
+    unmark: function (key) {
+      if (!key || typeof key !== "string") return;
+      progressKeys();
+      if (progressMap[key]) {
+        delete progressMap[key];
+        progressWriteMirror(progressReadMirror().u, progressKeys());
+        progressNotify();
+      }
+      api.getUser().then(function (user) {
+        if (!user) return;
+        progressServerDelete(key, user.id);
+      }).catch(function () {});
+    },
+    /* Merge server keys into the local mirror. Signed out: local marks
+       stand as-is. Signed in as a different user than the mirror's
+       owner: start from the server keys only. Resolves to the key array. */
+    load: function () {
+      progressKeys();
+      return api.getUser().then(function (user) {
+        if (!user) { progressNotify(); return progressKeys(); }
+        var local = progressReadMirror();
+        if (local.u && local.u !== user.id) progressMap = {};
+        return loadClient().then(function (c) {
+          if (!c) { progressNotify(); return progressKeys(); }
+          return c.from("user_completions").select("item_key")
+            .eq("user_id", user.id).limit(1000)
+            .then(function (r) {
+              if (!r.error && r.data) {
+                r.data.forEach(function (row) { if (row && row.item_key) progressMap[row.item_key] = true; });
+                progressWriteMirror(user.id, progressKeys());
+              }
+              progressNotify();
+              return progressKeys();
+            })
+            .catch(function () { progressNotify(); return progressKeys(); });
+        });
+      }).catch(function () { progressNotify(); return progressKeys(); });
+    },
+    /* Register a callback invoked with the key array whenever the merged
+       set changes (mark/unmark/load). Returns an unsubscribe function. */
+    onChange: function (fn) {
+      if (typeof fn !== "function") return function () {};
+      progressListeners.push(fn);
+      return function () {
+        var i = progressListeners.indexOf(fn);
+        if (i !== -1) progressListeners.splice(i, 1);
+      };
+    }
+  };
+
   window.CYSupa = api;
+  window.CYProgress = CYProgress;
 })();
