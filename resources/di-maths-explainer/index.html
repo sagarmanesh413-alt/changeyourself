@@ -255,6 +255,9 @@ html[data-theme="light"]{ --bg:#ffffff; --surface:#ffffff; --surface-2:#f4f4f6; 
 
 /* light-mode: no literal-colour fixes needed (all buttons are purple
    with white text; the page is fully var-driven). */
+
+/* contrast fix: summary-table headers were --faint (4.4:1) on light grey. */
+html[data-theme="light"] table:not(.q-table) thead th{color:var(--muted);}
 </style>
 </head>
   <body>
