@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>DI, Logical Reasoning &amp; Maths — The June 2026 Pattern, Explained</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0b0b10;
+        --surface: #13131b;
+        --surface-2: #1a1a25;
+        --border: #262633;
+        --border-soft: #1e1e2a;
+        --text: #f4f4f6;
+        --muted: #a9a9b6;
+        --faint: #74747f;
+        --accent: #7c3aed;
+        --accent-bright: #a78bfa;
+        --accent-soft: rgba(124, 58, 237, 0.16);
+        --amber: #e0a83e;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 64px; }
+      h1, h2, h3 { color: var(--text); line-height: 1.25; margin: 0; }
+      p { margin: 0; }
+      .muted { color: var(--muted); }
+
+      /* ---------- Header / intro ---------- */
+      header { padding: 28px 0 8px; }
+      .kicker {
+        font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+        text-transform: uppercase; color: var(--accent-bright); margin-bottom: 10px;
+      }
+      h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+      .lede { color: var(--muted); font-size: 16.5px; margin-top: 12px; }
+      .lede strong { color: var(--text); font-weight: 600; }
+      .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 10px; padding: 10px 14px; min-width: 0;
+      }
+      .stat b { display: block; font-size: 20px; font-weight: 700; font-family: var(--mono); }
+      .stat span { font-size: 12px; color: var(--faint); }
+      .big-picture {
+        margin-top: 20px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 12px; padding: 16px;
+      }
+      .big-picture h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+      .big-picture p { color: var(--muted); font-size: 15px; }
+      .big-picture p + p { margin-top: 8px; }
+      .big-picture strong { color: var(--text); }
+
+      /* ---------- Sections ---------- */
+      section.block { margin-top: 36px; }
+      .block-head { margin-bottom: 14px; }
+      .block-head h2 { font-size: 22px; font-weight: 700; }
+      .block-head p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+      .progress-line { font-size: 13px; color: var(--faint); margin-top: 6px; font-family: var(--mono); }
+
+      /* ---------- Counts table ---------- */
+      .table-scroll { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+      table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
+      col.c-type { width: 46%; } col.c-num { width: 14%; } col.c-shifts { width: 18%; } col.c-per { width: 22%; }
+      th, td { padding: 9px 10px; text-align: left; vertical-align: top; }
+      thead th {
+        font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+        color: var(--faint); background: var(--surface-2); border-bottom: 1px solid var(--border);
+      }
+      tbody tr + tr td { border-top: 1px solid var(--border-soft); }
+      td.num, th.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+      td.tname { color: var(--text); font-weight: 500; overflow-wrap: break-word; }
+      td.tname .tn { color: var(--faint); font-family: var(--mono); font-size: 12px; margin-right: 6px; }
+      tr.total td { background: var(--surface-2); font-weight: 600; border-top: 1px solid var(--border); }
+      .table-note { color: var(--faint); font-size: 13.5px; margin-top: 10px; line-height: 1.5; }
+
+      /* ---------- Type cards ---------- */
+      .type-list { display: flex; flex-direction: column; gap: 10px; }
+      .type-card {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 12px; overflow: hidden;
+      }
+      .type-card.open { border-color: var(--accent); }
+      .type-head {
+        display: flex; align-items: center; gap: 12px; width: 100%;
+        background: none; border: 0; color: inherit; font: inherit; text-align: left;
+        padding: 14px 16px; min-height: 64px; cursor: pointer;
+      }
+      .type-head:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -2px; }
+      .type-num {
+        flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px;
+        background: var(--accent-soft); color: var(--accent-bright);
+        font-family: var(--mono); font-weight: 600; font-size: 15px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .type-card.read .type-num { background: var(--accent); color: #fff; }
+      .type-title { flex: 1 1 auto; min-width: 0; }
+      .type-title .t { display: block; font-size: 16.5px; font-weight: 600; color: var(--text); overflow-wrap: break-word; }
+      .type-title .m { display: block; font-size: 13px; color: var(--faint); margin-top: 2px; font-family: var(--mono); }
+      .chev { flex: 0 0 auto; color: var(--faint); transition: transform 0.2s ease; }
+      .type-card.open .chev { transform: rotate(180deg); color: var(--accent-bright); }
+      .type-body { display: none; border-top: 1px solid var(--border-soft); padding: 16px; }
+      .type-card.open .type-body { display: block; }
+      .lbl {
+        font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em;
+        text-transform: uppercase; color: var(--accent-bright); margin-bottom: 6px;
+      }
+      .looks { color: var(--muted); font-size: 15.5px; }
+      .method { margin-top: 18px; }
+      ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+      ol.steps li {
+        counter-increment: step; position: relative;
+        padding: 0 0 10px 38px; color: var(--muted); font-size: 15.5px;
+      }
+      ol.steps li:last-child { padding-bottom: 0; }
+      ol.steps li::before {
+        content: counter(step); position: absolute; left: 0; top: 1px;
+        width: 26px; height: 26px; border-radius: 50%;
+        background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600;
+        display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+      }
+      ol.steps li strong { color: var(--text); font-weight: 600; }
+      .example { margin-top: 18px; background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 10px; padding: 14px; }
+      .cite {
+        display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600;
+        color: var(--accent-bright); background: var(--accent-soft);
+        border-radius: 6px; padding: 3px 8px; margin-bottom: 10px;
+      }
+      .work { font-family: var(--mono); font-size: 14px; line-height: 1.65; color: var(--muted); overflow-wrap: break-word; }
+      .work div + div { margin-top: 2px; }
+      .work p { margin: 0; overflow-wrap: break-word; }
+      .work p + p { margin-top: 9px; }
+
+      /* ---------- Full question inside a worked example ---------- */
+      .q-intro { color: var(--muted); font-size: 14.5px; line-height: 1.55; margin-bottom: 10px; overflow-wrap: break-word; }
+      .q-tabletitle { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+      .q-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: var(--mono); font-size: 12px; margin-bottom: 12px; }
+      .q-table th, .q-table td {
+        border: 1px solid var(--border); padding: 5px 6px; text-align: left;
+        vertical-align: top; color: var(--muted); overflow-wrap: break-word;
+      }
+      .q-table thead th { background: var(--surface); color: var(--text); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 12px; }
+      .q-stem { font-size: 15.5px; color: var(--text); line-height: 1.55; overflow-wrap: break-word; }
+      .q-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 10px; }
+      .q-list-title { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent-bright); letter-spacing: 0.06em; }
+      .q-lists ul { list-style: none; margin: 6px 0 0; padding: 0; }
+      .q-lists li { position: relative; color: var(--muted); font-size: 14.5px; line-height: 1.5; padding: 3px 0 3px 28px; overflow-wrap: break-word; }
+      .q-lists li .k { position: absolute; left: 0; top: 3px; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent-bright); }
+      .q-trailer { color: var(--muted); font-size: 14.5px; margin-top: 10px; }
+      .q-opts { list-style: none; margin: 10px 0 0; padding: 0; counter-reset: opt; }
+      .q-opts li {
+        counter-increment: opt; position: relative;
+        padding: 4px 0 4px 36px; color: var(--muted); font-size: 15px; line-height: 1.5;
+        overflow-wrap: break-word;
+      }
+      .q-opts li::before {
+        content: "(" counter(opt) ")"; position: absolute; left: 0; top: 4px;
+        font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--accent-bright);
+      }
+      .sol-lbl { margin-top: 18px; }
+      .answer {
+        margin-top: 12px; display: inline-block; background: var(--accent); color: #fff;
+        font-weight: 600; font-size: 15px; border-radius: 8px; padding: 7px 12px;
+      }
+      .trap { margin-top: 16px; font-size: 15px; color: var(--muted); }
+      .trap .trap-lbl {
+        display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em;
+        text-transform: uppercase; color: var(--amber); margin-right: 6px;
+      }
+      .next-btn {
+        margin-top: 18px; width: 100%; min-height: 48px;
+        background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+        font: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer;
+        padding: 12px 16px;
+      }
+      .next-btn:active { background: #6d28d9; }
+      .next-btn:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+      /* ---------- Tricks ---------- */
+      .trick-list { display: flex; flex-direction: column; gap: 10px; }
+      .trick { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+      .trick h3 { font-size: 16.5px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+      .trick h3 .n { font-family: var(--mono); color: var(--accent-bright); font-size: 14px; flex: 0 0 auto; }
+      .trick p { color: var(--muted); font-size: 15px; margin-top: 8px; }
+      .trick .example { margin-top: 12px; }
+
+      /* ---------- Not to drill ---------- */
+      .skip-list { display: flex; flex-direction: column; gap: 10px; }
+      .skip {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start;
+      }
+      .skip .x {
+        flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+        border: 1px solid var(--border); color: var(--faint);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 600; margin-top: 1px;
+      }
+      .skip p { color: var(--muted); font-size: 15px; }
+      .skip p strong { color: var(--text); font-weight: 600; }
+
+      /* ---------- Plan / footer ---------- */
+      .plan { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+      .plan ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
+      .plan li + li { margin-top: 8px; }
+      .plan strong { color: var(--text); }
+      footer { margin-top: 40px; border-top: 1px solid var(--border-soft); padding-top: 16px; }
+      footer p { color: var(--faint); font-size: 12.5px; line-height: 1.6; }
+
+      @media (max-width: 420px) {
+        h1 { font-size: 26px; }
+        th, td { padding: 8px 7px; }
+        table { font-size: 12.5px; }
+        .work { font-size: 13px; }
+        .q-lists { grid-template-columns: 1fr; }
+        .q-table { font-size: 11px; }
+        .q-table th, .q-table td { padding: 4px 5px; }
+        .q-stem { font-size: 15px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .chev { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="kicker">UGC NET Paper 1 · Units V, VI, VII</div>
+        <h1>DI, Logical Reasoning &amp; Maths — the June 2026 pattern, explained</h1>
+        <p class="lede">Every question from all <strong>16 shifts</strong> of the June 2026 Paper 1 (22 June to 10 September 2026), sorted into <strong>14 types</strong>. Each type takes about a minute: what it looks like, the 30-second method, one real worked example, and the trap.</p>
+        <div class="stats">
+          <div class="stat"><b>258</b><span>questions counted</span></div>
+          <div class="stat"><b>14</b><span>recurring types</span></div>
+          <div class="stat"><b>16</b><span>shifts covered</span></div>
+          <div class="stat"><b>~16</b><span>per paper</span></div>
+        </div>
+        <div class="big-picture">
+          <h2>The big picture</h2>
+          <p><strong>258 of the 800 questions</strong> (about one in three) are in these three units — about 16 per paper. The DI table (Q1–5) is guaranteed in every paper: 5 questions, 10 marks, always a table.</p>
+          <p>The number questions are mostly “arrange the values” or “match the calculations” — the format repeats far more than the numbers do. <strong>Learn the format and the method, not the individual questions.</strong></p>
+        </div>
+      </header>
+
+      <section class="block" id="counts">
+        <div class="block-head">
+          <h2>The 14 types — how often each one came</h2>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <colgroup><col class="c-type" /><col class="c-num" /><col class="c-shifts" /><col class="c-per" /></colgroup>
+            <thead>
+              <tr><th>Type</th><th class="num">Qs</th><th class="num">Shifts</th><th class="num">Per paper</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="tname"><span class="tn">1</span>DI — percentage questions</td><td class="num">42</td><td class="num">15/16</td><td class="num">2.6</td></tr>
+              <tr><td class="tname"><span class="tn">2</span>DI — ratio, totals &amp; averages</td><td class="num">27</td><td class="num">13/16</td><td class="num">1.7</td></tr>
+              <tr><td class="tname"><span class="tn">3</span>DI — read &amp; compare</td><td class="num">11</td><td class="num">7/16</td><td class="num">0.7</td></tr>
+              <tr><td class="tname"><span class="tn">4</span>Number series</td><td class="num">11</td><td class="num">11/16</td><td class="num">0.7</td></tr>
+              <tr><td class="tname"><span class="tn">5</span>Coding–decoding</td><td class="num">8</td><td class="num">8/16</td><td class="num">0.5</td></tr>
+              <tr><td class="tname"><span class="tn">6</span>Averages &amp; number facts</td><td class="num">18</td><td class="num">12/16</td><td class="num">1.1</td></tr>
+              <tr><td class="tname"><span class="tn">7</span>Interest, profit–loss &amp; percentages</td><td class="num">9</td><td class="num">8/16</td><td class="num">0.6</td></tr>
+              <tr><td class="tname"><span class="tn">8</span>Speed, time, distance &amp; work</td><td class="num">5</td><td class="num">5/16</td><td class="num">0.3</td></tr>
+              <tr><td class="tname"><span class="tn">9</span>Ordering questions — arrange the values</td><td class="num">24</td><td class="num">16/16</td><td class="num">1.5</td></tr>
+              <tr><td class="tname"><span class="tn">10</span>Calculation matching</td><td class="num">16</td><td class="num">9/16</td><td class="num">1.0</td></tr>
+              <tr><td class="tname"><span class="tn">11</span>Fallacies</td><td class="num">26</td><td class="num">13/16</td><td class="num">1.6</td></tr>
+              <tr><td class="tname"><span class="tn">12</span>Propositions, syllogism &amp; square of opposition</td><td class="num">26</td><td class="num">12/16</td><td class="num">1.6</td></tr>
+              <tr><td class="tname"><span class="tn">13</span>Indian logic — pramanas &amp; hetvabhasas</td><td class="num">23</td><td class="num">14/16</td><td class="num">1.4</td></tr>
+              <tr><td class="tname"><span class="tn">14</span>Deduction, induction &amp; ordering steps</td><td class="num">11</td><td class="num">10/16</td><td class="num">0.7</td></tr>
+              <tr class="total"><td class="tname">Total (Units V + VI + VII)</td><td class="num">257</td><td class="num">—</td><td class="num">16.1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">One more question sits outside the 14 types: 23 June Morning Q34 asks which tools present data in pictorial form (pie charts, bar charts, line graphs) — the only theory question in these units, 1 of 258. 257 + 1 = 258. One question was dropped by NTA (30 June Evening Q27, no valid option) and is not counted in any type.</p>
+      </section>
+
+      <section class="block" id="types">
+        <div class="block-head">
+          <h2>The 14 types, one minute each</h2>
+          <p>Tap a type to open it. One open at a time — use “Next type” to walk through all 14 in order.</p>
+          <div class="progress-line" id="progressLine">0 of 14 opened</div>
+        </div>
+        <div class="type-list" id="typeList">
+
+          <article class="type-card" id="type-1">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">1</span>
+              <span class="type-title"><span class="t">DI — percentage questions</span><span class="m">42 questions · in 15 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“By what percent is X more/less than Y?” or “X is what % of Y?” — the single biggest DI ask.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Read the two numbers from the table — nothing else.</li>
+                  <li>% more/less = (difference ÷ the number after “than”) × 100.</li>
+                  <li>If the options are far apart, round the numbers first and divide roughly.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">22 June Morning · Q1</span>
+                <p class="q-intro">Study the table below to answer the following question: The following table shows the profits (in thousands) earned by five (5) shops A, B, C, D and E respectively during 2001-2004.</p>
+                <table class="q-table"><thead><tr><th>Shops</th><th>2001</th><th>2002</th><th>2003</th><th>2004</th></tr></thead><tbody><tr><td>A</td><td>40</td><td>60</td><td>50</td><td>100</td></tr><tr><td>B</td><td>30</td><td>50</td><td>70</td><td>80</td></tr><tr><td>C</td><td>90</td><td>110</td><td>100</td><td>120</td></tr><tr><td>D</td><td>50</td><td>40</td><td>70</td><td>30</td></tr><tr><td>E</td><td>60</td><td>70</td><td>40</td><td>80</td></tr></tbody></table>
+                <p class="q-stem">By what percent is the profit earned by A in 2004 more than the profit earned by D in 2003?</p>
+                <ol class="q-opts"><li>233.33%</li><li>30%</li><li>42.86%</li><li>70%</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Take A's profit in 2004 and D's profit in 2003 from the table, then find how much more A's profit is as a percentage of D's profit.</p>
+                  <p>A's profit in 2004 = 100 (thousand)<br>D's profit in 2003 = 70 (thousand)</p>
+                  <p>Difference = 100 - 70 = 30</p>
+                  <p>Percentage more = 30 / 70 x 100<br>= 42.86%</p>
+                  <p>Answer: (3) 42.86%</p>
+                </div>
+                <span class="answer">Answer: (3) 42.86%</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Dividing by the wrong number. “More than D” means divide by D’s number, not A’s.</p>
+              <button class="next-btn" data-next="2">Next type: DI — ratio, totals &amp; averages →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-2">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">2</span>
+              <span class="type-title"><span class="t">DI — ratio, totals &amp; averages</span><span class="m">27 questions · in 13 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“What is the ratio of X to Y?” / “What is the average of…?” / “What is the total number of…?”</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Pull each part from the table. A ratio in the table like 2:1 means split the total into 2+1 = 3 parts.</li>
+                  <li>Add or divide exactly as asked — one step at a time.</li>
+                  <li>Cancel common factors before you finish: 153:195 is 51:65.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">23 June Morning · Q4</span>
+                <p class="q-intro">Study the following table and answer the questions from 01 to 05. The following table shows total number of students in two departments namely, P and Q, in each college out of total five colleges. It also shows the ratio of Boys and Girls in both the departments in each college.</p>
+                <table class="q-table"><thead><tr><th>College</th><th>Total students in P and Q together</th><th>% of students in 'P' department</th><th>Ratio of Boys &amp; Girls in 'P' department</th><th>Ratio of Boys &amp; Girls in 'Q' department</th></tr></thead><tbody><tr><td>A</td><td>450</td><td>48%</td><td>2 : 1</td><td>4 : 5</td></tr><tr><td>B</td><td>360</td><td>55%</td><td>7 : 2</td><td>1 : 2</td></tr><tr><td>C</td><td>420</td><td>60%</td><td>5 : 4</td><td>11 : 10</td></tr><tr><td>D</td><td>300</td><td>55%</td><td>1 : 2</td><td>2 : 1</td></tr><tr><td>E</td><td>250</td><td>50%</td><td>3 : 2</td><td>2 : 3</td></tr></tbody></table>
+                <p class="q-stem">What is the ratio of total girls in 'Q' departments of 'B' and 'D' colleges taken together to the total boys in 'P' departments of 'C' and 'D' colleges taken together?</p>
+                <ol class="q-opts"><li>163:195</li><li>51:65</li><li>195:163</li><li>51:67</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the girls in Q of colleges B and D, find the boys in P of colleges C and D, then write the ratio in simplest form.</p>
+                  <p>College B: total 360, P is 55%, so Q = 45% of 360 = 162.<br>Girls in Q = 162 x 2 / 3 = 108</p>
+                  <p>College D: total 300, P is 55%, so Q = 45% of 300 = 135.<br>Girls in Q = 135 x 1 / 3 = 45</p>
+                  <p>Total girls in Q (B and D) = 108 + 45 = 153</p>
+                  <p>College C: total 420, P is 60% of 420 = 252.<br>Boys in P = 252 x 5 / 9 = 140</p>
+                  <p>College D: P is 55% of 300 = 165.<br>Boys in P = 165 x 1 / 3 = 55</p>
+                  <p>Total boys in P (C and D) = 140 + 55 = 195</p>
+                  <p>Ratio = 153 : 195 = 51 : 65</p>
+                  <p>Answer: (2) 51:65</p>
+                </div>
+                <span class="answer">Answer: (2) 51:65</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Using the whole-college total instead of the department total. The % and ratio columns apply to the department, not the college.</p>
+              <button class="next-btn" data-next="3">Next type: DI — read &amp; compare →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-3">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">3</span>
+              <span class="type-title"><span class="t">DI — read &amp; compare</span><span class="m">11 questions · in 7 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“What was the number of X in 2020?” / “How many cities have…?” / “Which is the maximum?”</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Find the right row and column — read only those two cells.</li>
+                  <li>If a cell is blank, get it from the total: total − the other parts.</li>
+                  <li>When the question asks “how many”, count — don’t calculate.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">25 June Evening · Q1</span>
+                <p class="q-intro">The following table shows the headcount by gender : male, female, and transgender for five years from 2020 to 2024 for a locality, along with the total population of the locality and increase (+) or decrease (-) in the total population over the preceding year. Based on the data in the table, answer the questions that follow</p>
+                <p class="q-tabletitle">Year-wise Demographic profile of the Population</p>
+                <table class="q-table"><thead><tr><th>Year</th><th>Number of Males</th><th>Number of Females</th><th>Number of Transgenders</th><th>Total population</th><th>Increase (+) or Decrease (-) in Total population over the preceding year</th></tr></thead><tbody><tr><td>2020</td><td>32552</td><td>30193</td><td>-</td><td>63473</td><td>-</td></tr><tr><td>2021</td><td>35195</td><td>31258</td><td>-</td><td>-</td><td>+(3815)</td></tr><tr><td>2022</td><td>-</td><td>31571</td><td>1012</td><td>66461</td><td>-</td></tr><tr><td>2023</td><td>34698</td><td>-</td><td>1160</td><td>-</td><td>-(2212)</td></tr><tr><td>2024</td><td>35638</td><td>32967</td><td>1204</td><td>69809</td><td>-</td></tr></tbody></table>
+                <p class="q-stem">What was the number of Transgenders in 2020?</p>
+                <ol class="q-opts"><li>528</li><li>628</li><li>728</li><li>828</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: The total is males plus females plus transgenders, so subtract the males and females from the total.</p>
+                  <p>Total in 2020 = 63,473<br>Males = 32,552; Females = 30,193</p>
+                  <p>Transgenders in 2020 = 63,473 - 32,552 - 30,193 = 728</p>
+                  <p>Answer: (3) 728</p>
+                </div>
+                <span class="answer">Answer: (3) 728</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>A blank cell is not zero — it is the number you have to work out from the total.</p>
+              <button class="next-btn" data-next="4">Next type: Number series →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-4">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">4</span>
+              <span class="type-title"><span class="t">Number series</span><span class="m">11 questions · in 11 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“Find the number that can replace ? in the series…” — five to eight numbers, one missing. Almost always at Q25.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Look at the differences between neighbours first.</li>
+                  <li>If the differences grow, look at the differences of the differences — or at squares and cubes.</li>
+                  <li>Check your rule on the last two numbers before answering.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">24 June Evening · Q25</span>
+                <p class="q-stem">The number that can replace question mark (?) in the series given below is: 1/5, 4/5, 9/5, 16/5, 5, ?</p>
+                <ol class="q-opts"><li>7</li><li>9</li><li>36/5</li><li>31/5</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Write each term with 5 underneath, look at the top numbers, and find the pattern.</p>
+                  <p>Series: 1/5, 4/5, 9/5, 16/5, 5, ?</p>
+                  <p>5 is the same as 25/5.<br>So the top numbers are: 1, 4, 9, 16, 25, ?</p>
+                  <p>1 = 1 squared<br>4 = 2 squared<br>9 = 3 squared<br>16 = 4 squared<br>25 = 5 squared</p>
+                  <p>The next top number is 6 squared = 36.<br>So the missing term is 36/5.</p>
+                  <p>Answer: (3) 36/5</p>
+                </div>
+                <span class="answer">Answer: (3) 36/5</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>A series of fractions — look at the numerators only; the denominator stays the same throughout.</p>
+              <button class="next-btn" data-next="5">Next type: Coding–decoding →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-5">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">5</span>
+              <span class="type-title"><span class="t">Coding–decoding</span><span class="m">8 questions · in 8 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">A word is written as another word or a number. Work out the rule, then apply it to a new word.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Write the two words one under the other, letter by letter.</li>
+                  <li>Find the rule — usually each consonant moves one step forward or back, and each vowel becomes its number (A = 1, E = 2, I = 3, O = 4, U = 5).</li>
+                  <li>Check the rule on the second example before applying it.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">24 June Evening · Q24</span>
+                <p class="q-stem">In a certain code language, SUMMER is written as T5NN2S and WINTER is written as X3OU2S. How SPRING shall be written in that language?</p>
+                <ol class="q-opts"><li>TQS3OH</li><li>TQSJOH</li><li>UQSJOH</li><li>TQS5OH</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the rule that turns SUMMER into T5NN2S and check it on WINTER, then apply it to SPRING.</p>
+                  <p>In SUMMER: S becomes T, U becomes 5, M becomes N, M becomes N, E becomes 2, R becomes S.<br>In WINTER: W becomes X, I becomes 3, N becomes O, T becomes U, E becomes 2, R becomes S.</p>
+                  <p>The rule: each consonant moves one letter forward.<br>Each vowel is replaced by its number among the vowels: A = 1, E = 2, I = 3, O = 4, U = 5.</p>
+                  <p>Check: U is the 5th vowel, so U becomes 5. E is the 2nd vowel, so E becomes 2. I is the 3rd vowel, so I becomes 3.</p>
+                  <p>Now apply it to SPRING:<br>S becomes T, P becomes Q, R becomes S, I becomes 3, N becomes O, G becomes H.<br>SPRING becomes TQS3OH.</p>
+                  <p>Answer: (1) TQS3OH</p>
+                </div>
+                <span class="answer">Answer: (1) TQS3OH</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>The vowels. In these papers a vowel is usually replaced by its number, not shifted like a consonant.</p>
+              <button class="next-btn" data-next="6">Next type: Averages &amp; number facts →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-6">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">6</span>
+              <span class="type-title"><span class="t">Averages &amp; number facts</span><span class="m">18 questions · in 12 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">Average of a list, average of consecutive numbers, sums of odd/even numbers, remainders, LCM/HCF, powers.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>The average of consecutive numbers is the middle number.</li>
+                  <li>Adding the next block of the same size shifts the average by the gap between the blocks.</li>
+                  <li>For remainders, work with the remainders only — never the whole numbers.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">29 June Evening · Q21</span>
+                <p class="q-stem">The average of five consecutive even numbers is X. If the next five even numbers are also added in the list, then find the average of all the ten numbers.</p>
+                <ol class="q-opts"><li>X + 7</li><li>15</li><li>16</li><li>X + 5</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Let the first even number be 2a, write the average of the first five even numbers as X, then find the average of all ten numbers.</p>
+                  <p>The five consecutive even numbers are:<br>2a, 2a + 2, 2a + 4, 2a + 6, 2a + 8</p>
+                  <p>Their sum = 10a + 20<br>Their average X = (10a + 20) / 5 = 2a + 4</p>
+                  <p>The next five even numbers are:<br>2a + 10, 2a + 12, 2a + 14, 2a + 16, 2a + 18</p>
+                  <p>Their sum = 10a + 70<br>Their average = (10a + 70) / 5 = 2a + 14</p>
+                  <p>2a + 14 = (2a + 4) + 10 = X + 10</p>
+                  <p>Average of all ten numbers = (5 x X + 5 x (X + 10)) / 10<br>= (10X + 50) / 10<br>= X + 5</p>
+                  <p>Answer: (4) X + 5</p>
+                </div>
+                <span class="answer">Answer: (4) X + 5</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>The average of all ten is X + 5, not X + 10 — only half the numbers moved up.</p>
+              <button class="next-btn" data-next="7">Next type: Interest, profit–loss &amp; percentages →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-7">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">7</span>
+              <span class="type-title"><span class="t">Interest, profit–loss &amp; percentages</span><span class="m">9 questions · in 8 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">Simple/compound interest, profit = loss, successive % changes, discount, election votes.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Find the cost price first if it is not given — it is usually the middle of the two selling prices.</li>
+                  <li>Successive changes multiply: +25% then +20% is ×1.25 × 1.20, not +45%.</li>
+                  <li>SI − CI difference for 2 years = P × (rate ÷ 100)².</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">30 June Evening · Q25</span>
+                <p class="q-stem">The percentage profit earned by selling an article for ₹ 1920 is equal to the percentage loss incurred by selling the same article for ₹ 1280. What should be the selling price of the article so as to make a profit of 25%?</p>
+                <ol class="q-opts"><li>₹ 2100</li><li>₹ 1950</li><li>₹ 1900</li><li>₹ 2000</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the cost price first, since the profit percentage and the loss percentage are equal, then add 25% profit to it.</p>
+                  <p>Let the cost price be x.<br>Profit percentage = (1920 - x) / x, loss percentage = (x - 1280) / x<br>They are equal, so 1920 - x = x - 1280<br>2x = 3200, so x = 1600<br>Selling price for 25% profit = 1600 x 125 / 100 = 2000</p>
+                  <p>Answer: (4) ₹ 2000</p>
+                </div>
+                <span class="answer">Answer: (4) ₹ 2000</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Adding percentages. Two 20% rises are a 44% rise, not 40%.</p>
+              <button class="next-btn" data-next="8">Next type: Speed, time, distance &amp; work →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-8">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">8</span>
+              <span class="type-title"><span class="t">Speed, time, distance &amp; work</span><span class="m">5 questions · in 5 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">Speeds in different units, trains crossing, men doing a job together.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Put everything in the same unit first (km/h to m/s: ÷ 3.6; minutes to hours).</li>
+                  <li>Work: one day’s work = 1 ÷ days. Add the fractions, then flip the answer.</li>
+                  <li>For the same distance, speed ratio is the opposite of time ratio.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">25 June Morning · Q21</span>
+                <p class="q-stem">A man (M₁) can do a piece of work in 10 days. Another man (M₂) can do the same work in 12 days and a third man (M₃) can complete the same work in 15 days. Find the number of days, if all the three men can do the same work together.</p>
+                <ol class="q-opts"><li>3 5/12</li><li>3 5/11</li><li>4</li><li>3 7/11</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Add the three men's one-day work, then take the reciprocal to get the days they take together.</p>
+                  <p>M1 does 1/10 of the work in a day<br>M2 does 1/12 of the work in a day<br>M3 does 1/15 of the work in a day</p>
+                  <p>Together in one day: 1/10 + 1/12 + 1/15 = 6/60 + 5/60 + 4/60 = 15/60 = 1/4</p>
+                  <p>Days together = 1 / (1/4) = 4 days</p>
+                  <p>Answer: (3) 4</p>
+                </div>
+                <span class="answer">Answer: (3) 4</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Adding the days (10 + 12 + 15). You add the fractions of work, never the days.</p>
+              <button class="next-btn" data-next="9">Next type: Ordering questions →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-9">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">9</span>
+              <span class="type-title"><span class="t">Ordering questions — arrange the values</span><span class="m">24 questions · in 16 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“Arrange the following in increasing/decreasing order” — four or five values to work out, then order them. In every single shift.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Don’t compute exactly — work out each value roughly and find the smallest and largest first.</li>
+                  <li>For statistics: variance = mean of squares − mean²; standard deviation = √variance; CV = SD ÷ mean (skip the ×100 — the order is the same).</li>
+                  <li>Order by the rough values; compute exactly only if two are close.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">24 June Evening · Q12</span>
+                <p class="q-stem">Mean and mean of squares of numerical values for four different populations P, Q, R and S are given in A-D below. Compute the coefficient of variation (expressed as a percentage) of these four populations and arrange them in the ascending order. A. Population P : Mean = 20; Mean of Squares = 500 B. Population Q : Mean = 10; Mean of Squares = 181 C. Population R : Mean = 25; Mean of Squares = 1025 D. Population S : Mean = 25; Mean of Squares = 1066 Choose the correct answer from the options given below:</p>
+                <ol class="q-opts"><li>B, C, D, A</li><li>C, A, B, D</li><li>A, C, D, B</li><li>D, C, A, B</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: For each population, find the variance as mean of squares minus mean squared, take the square root for the standard deviation, then find the coefficient of variation as standard deviation divided by mean, times 100.</p>
+                  <p>P: variance = 500 - 20 squared = 500 - 400 = 100; SD = 10; CV = 10 / 20 x 100 = 50%<br>Q: variance = 181 - 10 squared = 181 - 100 = 81; SD = 9; CV = 9 / 10 x 100 = 90%<br>R: variance = 1,025 - 25 squared = 1,025 - 625 = 400; SD = 20; CV = 20 / 25 x 100 = 80%<br>S: variance = 1,066 - 25 squared = 1,066 - 625 = 441; SD = 21; CV = 21 / 25 x 100 = 84%</p>
+                  <p>Ascending order: P (50%), R (80%), S (84%), Q (90%)<br>That is A, C, D, B.</p>
+                  <p>Answer: (3) A, C, D, B</p>
+                </div>
+                <span class="answer">Answer: (3) A, C, D, B</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Computing the full CV with ×100. The order never needs it, and it costs a minute.</p>
+              <button class="next-btn" data-next="10">Next type: Calculation matching →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-10">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">10</span>
+              <span class="type-title"><span class="t">Calculation matching</span><span class="m">16 questions · in 9 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">Match List-I (four small calculations) with List-II (four answers).</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Do the easiest item first — one certain match kills three wrong options.</li>
+                  <li>Work in fractions, not decimals: 25% = 1/4, 20% = 1/5, 10% = 1/10.</li>
+                  <li>Check only as many items as you need to pick the option.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">22 June Morning · Q25</span>
+                <p class="q-stem">Match the LIST-I with LIST-II</p>
+                <div class="q-lists"><div><div class="q-list-title">LIST-I</div><ul><li><span class="k">A.</span>Total % of increase if price increased successively by 25%, 20% and 10%</li><li><span class="k">B.</span>Total % of increase if price increased successively by 25% and 20% then decreased by 10%</li><li><span class="k">C.</span>Total % of decrease when price is increased by 25% and decreased successively by 20% and 10%</li><li><span class="k">D.</span>Total % of decrease when price is decreased successively by 25%, 20% and 10%</li></ul></div><div><div class="q-list-title">LIST-II</div><ul><li><span class="k">I.</span>46</li><li><span class="k">II.</span>65</li><li><span class="k">III.</span>35</li><li><span class="k">IV.</span>10</li></ul></div></div>
+                <p class="q-trailer">Choose the correct answer from the options given below:</p>
+                <ol class="q-opts"><li>A-II, B-I, C-III, D-IV</li><li>A-IV, B-III, C-II, D-I</li><li>A-II, B-III, C-IV, D-I</li><li>A-I, B-II, C-IV, D-III</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Multiply the price factors step by step; a rise multiplies by more than 1, a fall by less than 1.</p>
+                  <p>A: 1.25 x 1.20 x 1.10 = 1.65, so a 65% rise (II)<br>B: 1.25 x 1.20 x 0.90 = 1.35, so a 35% rise (III)<br>C: 1.25 x 0.80 x 0.90 = 0.90, so a 10% fall (IV)<br>D: 0.75 x 0.80 x 0.90 = 0.54, so a 46% fall (I)</p>
+                  <p>Answer: (3) A-II, B-III, C-IV, D-I</p>
+                </div>
+                <span class="answer">Answer: (3) A-II, B-III, C-IV, D-I</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Adding the percentages instead of multiplying. +25% then −25% does not come back to the start — it leaves you 6.25% down.</p>
+              <button class="next-btn" data-next="11">Next type: Fallacies →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-11">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">11</span>
+              <span class="type-title"><span class="t">Fallacies</span><span class="m">26 questions · in 13 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">A short argument — “which fallacy is committed?” — or match fallacy names to their types. The single most repeated logic item in the cycle.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Read the conclusion first, then ask: does the reason actually support it?</li>
+                  <li>Learn the six that keep coming back: hasty generalisation, begging the question, undistributed middle, illicit major/minor, false cause, ad hominem.</li>
+                  <li>If the middle term is missing from one side, it is usually undistributed middle or illicit process.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">25 June Morning · Q29</span>
+                <p class="q-stem">Identify the fallacy committed in the following argument: "All bats are mammals. No rats are bats. Therefore, no rats are mammals."</p>
+                <ol class="q-opts"><li>Existential fallacy</li><li>Illicit process of the major term</li><li>Illicit process of the minor term</li><li>Exclusive premises</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Check which term is distributed in the conclusion but not in the premises.<br>The major term is 'mammals', the predicate of the conclusion.<br>In the conclusion 'No rats are mammals', 'mammals' is distributed (the predicate of a negative statement is distributed).<br>In the premise 'All bats are mammals', 'mammals' is the predicate of an affirmative statement, so it is undistributed.<br>A term distributed in the conclusion but not in the premise is the illicit process of the major term.</p>
+                  <p>Answer: (2) Illicit process of the major term</p>
+                </div>
+                <span class="answer">Answer: (2) Illicit process of the major term</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>“Exclusive premises” (two negatives) vs “affirmative conclusion from a negative premise” — read which one the question actually describes; the two get swapped in the options.</p>
+              <button class="next-btn" data-next="12">Next type: Propositions &amp; syllogism →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-12">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">12</span>
+              <span class="type-title"><span class="t">Propositions, syllogism &amp; square of opposition</span><span class="m">26 questions · in 12 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">A/E/I/O propositions, which term is distributed, what follows immediately, valid moods, Venn diagrams.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Memorise the four letters: A = All (universal, affirmative); E = No (universal, negative); I = Some (particular, affirmative); O = Some…not (particular, negative).</li>
+                  <li>Distribution in one line: A distributes the subject only; E distributes both; I distributes neither; O distributes the predicate only.</li>
+                  <li>Contradictories (A–O, E–I) can never both be true and never both be false — that one fact answers half these questions.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">30 June Morning · Q26</span>
+                <p class="q-stem">Which of the following can neither both be true nor can they both be false ? A. All ducks are birds B. No ducks are birds C. Some ducks are birds D. Some ducks are not birds Choose the correct answer from the options given below :</p>
+                <ol class="q-opts"><li>B and D Only</li><li>B and C Only</li><li>A and B Only</li><li>C and D Only</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the pair that can never both be true and never both be false — the contradictories. In the square of opposition, 'No ducks are birds' (E) and 'Some ducks are birds' (I) are contradictories: exactly one of them is true.</p>
+                  <p>Answer: (2) B and C Only</p>
+                </div>
+                <span class="answer">Answer: (2) B and C Only</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>Contraries (A–E) can both be false. Only contradictories (A–O, E–I) can never both be false. Don’t mix them up.</p>
+              <button class="next-btn" data-next="13">Next type: Indian logic →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-13">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">13</span>
+              <span class="type-title"><span class="t">Indian logic — pramanas &amp; hetvabhasas</span><span class="m">23 questions · in 14 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">Pramanas (means of knowledge), hetvabhasas (fallacies of the middle term), anumana, Nyaya syllogism parts.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Memorise two lists and you have most of it. Nyaya accepts 4 pramanas — perception, inference, comparison, verbal testimony. Buddhism accepts 2 (perception, inference). Carvaka accepts 1 (perception).</li>
+                  <li>Hetvabhasas: middle term too wide = sadharana; too narrow = asadharana; contradicted = badhita; counter-balanced = satpratipaksha.</li>
+                  <li>Anumana = inference. It rests on vyapti — the invariable link between the middle and major terms.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">22 June Evening · Q26</span>
+                <p class="q-stem">Which of the following Pramanas (valid means of knowledge) are accepted by Nyaya school of philosophy?</p>
+                <ol class="q-opts"><li>Pratyaksha and Anumana only</li><li>Anumana and Verbal Testimony (Shabda) only</li><li>Pratyaksha and Upamana only</li><li>Pratyaksha, Anumana, Verbal Testimony (Shabda) and Upamana</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>Why: Nyaya accepts four pramanas: perception (pratyaksha), inference (anumana), comparison (upamana) and verbal testimony (shabda).</p>
+                  <p>Answer: (4) Pratyaksha, Anumana, Verbal Testimony (Shabda) and Upamana</p>
+                </div>
+                <span class="answer">Answer: (4) Pratyaksha, Anumana, Verbal Testimony (Shabda) and Upamana</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>The schools differ by one pramana. Mimamsa and Advaita accept 6, Nyaya 4, Buddhism 2, Carvaka 1. The question is almost always “which school accepts how many”.</p>
+              <button class="next-btn" data-next="14">Next type: Deduction, induction &amp; ordering steps →</button>
+            </div>
+          </article>
+
+          <article class="type-card" id="type-14">
+            <button class="type-head" aria-expanded="false">
+              <span class="type-num">14</span>
+              <span class="type-title"><span class="t">Deduction, induction &amp; ordering steps</span><span class="m">11 questions · in 10 of 16 shifts</span></span>
+              <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="type-body">
+              <div class="lbl">What it looks like</div>
+              <p class="looks">“Arrange in meaningful order” (particular → general), steps of deduction/induction, Mill’s methods, necessary vs sufficient conditions.</p>
+              <div class="method">
+                <div class="lbl">The 30-second method</div>
+                <ol class="steps">
+                  <li>Find the two ends first — the smallest, most particular item and the largest, most general one.</li>
+                  <li>Deduction goes general → particular; induction goes particular → general.</li>
+                  <li>Mill’s methods are agreement, difference, residues and concomitant variation — if all four are listed, the answer is usually all four.</li>
+                </ol>
+              </div>
+              <div class="example">
+                <div class="lbl">Worked example</div>
+                <span class="cite">22 June Evening · Q27</span>
+                <p class="q-stem">Arrange the following in a meaningful order, from particular to general : A. Family B. Community C. Member D. Locality E. Country Choose the correct answer from the options given below:</p>
+                <ol class="q-opts"><li>A, B, C, D, E</li><li>B, C, A, E, D</li><li>C, A, B, D, E</li><li>E, D, C, A, B</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>Why: From particular to general: a member (C), then the family (A), the community (B), the locality (D), and finally the country (E).</p>
+                  <p>Answer: (3) C, A, B, D, E</p>
+                </div>
+                <span class="answer">Answer: (3) C, A, B, D, E</span>
+              </div>
+              <p class="trap"><span class="trap-lbl">Trap</span>The order flips when the question says “from general to particular”. Read that one word before you start.</p>
+              <button class="next-btn" data-next="tricks">Next: Large numbers in seconds ↓</button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <section class="block" id="tricks">
+        <div class="block-head">
+          <h2>Large numbers in seconds — 7 tricks</h2>
+          <p>The June 2026 papers never ask for long division. Every big number in them breaks down with one of these seven moves. Practise each one once on its example and it becomes automatic.</p>
+        </div>
+        <div class="trick-list">
+
+          <div class="trick">
+            <h3><span class="n">1</span>10% and 1% are the only blocks you need</h3>
+            <p>10% = move the decimal one place; 1% = two places. Any % is built from those two.</p>
+            <div class="example">
+                <span class="cite">25 June Evening · Q2</span>
+                <p class="q-intro">The following table shows the headcount by gender : male, female, and transgender for five years from 2020 to 2024 for a locality, along with the total population of the locality and increase (+) or decrease (-) in the total population over the preceding year. Based on the data in the table, answer the questions that follow</p>
+                <p class="q-tabletitle">Year-wise Demographic profile of the Population</p>
+                <table class="q-table"><thead><tr><th>Year</th><th>Number of Males</th><th>Number of Females</th><th>Number of Transgenders</th><th>Total population</th><th>Increase (+) or Decrease (-) in Total population over the preceding year</th></tr></thead><tbody><tr><td>2020</td><td>32552</td><td>30193</td><td>-</td><td>63473</td><td>-</td></tr><tr><td>2021</td><td>35195</td><td>31258</td><td>-</td><td>-</td><td>+(3815)</td></tr><tr><td>2022</td><td>-</td><td>31571</td><td>1012</td><td>66461</td><td>-</td></tr><tr><td>2023</td><td>34698</td><td>-</td><td>1160</td><td>-</td><td>-(2212)</td></tr><tr><td>2024</td><td>35638</td><td>32967</td><td>1204</td><td>69809</td><td>-</td></tr></tbody></table>
+                <p class="q-stem">The number of Transgenders in 2021 is approximately ______% more than those in 2020.</p>
+                <ol class="q-opts"><li>14.7</li><li>15.7</li><li>16.7</li><li>17.7</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the transgenders in 2021 from the 2021 total, then work out the increase over 2020 as a percent of the 2020 number.</p>
+                  <p>Total in 2021 = 63,473 + 3,815 = 67,288<br>Transgenders in 2021 = 67,288 - 35,195 - 31,258 = 835</p>
+                  <p>Increase = 835 - 728 = 107</p>
+                  <p>Percent more = 107 / 728 x 100 = 14.7%</p>
+                  <p>Answer: (1) 14.7</p>
+                </div>
+                <span class="answer">Answer: (1) 14.7</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">2</span>Let the options decide how exact you must be</h3>
+            <p>If the options are 14.67 / 15.33 / 16.41 / 17.41, you need ~1% accuracy — round to two digits and stop. If they are 233.33 / 30 / 42.86 / 70, a rough division is enough.</p>
+            <div class="example">
+                <span class="cite">22 June Morning · Q1</span>
+                <p class="q-intro">Study the table below to answer the following question: The following table shows the profits (in thousands) earned by five (5) shops A, B, C, D and E respectively during 2001-2004.</p>
+                <table class="q-table"><thead><tr><th>Shops</th><th>2001</th><th>2002</th><th>2003</th><th>2004</th></tr></thead><tbody><tr><td>A</td><td>40</td><td>60</td><td>50</td><td>100</td></tr><tr><td>B</td><td>30</td><td>50</td><td>70</td><td>80</td></tr><tr><td>C</td><td>90</td><td>110</td><td>100</td><td>120</td></tr><tr><td>D</td><td>50</td><td>40</td><td>70</td><td>30</td></tr><tr><td>E</td><td>60</td><td>70</td><td>40</td><td>80</td></tr></tbody></table>
+                <p class="q-stem">By what percent is the profit earned by A in 2004 more than the profit earned by D in 2003?</p>
+                <ol class="q-opts"><li>233.33%</li><li>30%</li><li>42.86%</li><li>70%</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Take A's profit in 2004 and D's profit in 2003 from the table, then find how much more A's profit is as a percentage of D's profit.</p>
+                  <p>A's profit in 2004 = 100 (thousand)<br>D's profit in 2003 = 70 (thousand)</p>
+                  <p>Difference = 100 - 70 = 30</p>
+                  <p>Percentage more = 30 / 70 x 100<br>= 42.86%</p>
+                  <p>Answer: (3) 42.86%</p>
+                </div>
+                <span class="answer">Answer: (3) 42.86%</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">3</span>A ratio is a fraction — cancel before you multiply</h3>
+            <p>A ratio of 7:5 means 7/12 and 5/12 of the total. And a profit of 20% means investment = profit × 5.</p>
+            <div class="example">
+                <span class="cite">22 June Morning · Q3</span>
+                <p class="q-intro">Study the table below to answer the following question: The following table shows the profits (in thousands) earned by five (5) shops A, B, C, D and E respectively during 2001-2004.</p>
+                <table class="q-table"><thead><tr><th>Shops</th><th>2001</th><th>2002</th><th>2003</th><th>2004</th></tr></thead><tbody><tr><td>A</td><td>40</td><td>60</td><td>50</td><td>100</td></tr><tr><td>B</td><td>30</td><td>50</td><td>70</td><td>80</td></tr><tr><td>C</td><td>90</td><td>110</td><td>100</td><td>120</td></tr><tr><td>D</td><td>50</td><td>40</td><td>70</td><td>30</td></tr><tr><td>E</td><td>60</td><td>70</td><td>40</td><td>80</td></tr></tbody></table>
+                <p class="q-stem">To earn a profit of 20% by each of C and E, what is the ratio of investments made by them in 2002?</p>
+                <ol class="q-opts"><li>11:7</li><li>3:2</li><li>7:11</li><li>2:3</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Take the 2002 profits of C and E, then find each shop's investment, since profit is 20% of investment.</p>
+                  <p>C's profit in 2002 = 110 (thousand)<br>E's profit in 2002 = 70 (thousand)</p>
+                  <p>Investment = profit / 20 x 100 = profit x 5</p>
+                  <p>C's investment = 110 x 5 = 550<br>E's investment = 70 x 5 = 350</p>
+                  <p>Ratio = 550 : 350 = 11 : 7</p>
+                  <p>Answer: (1) 11:7</p>
+                </div>
+                <span class="answer">Answer: (1) 11:7</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">4</span>Squares ending in 5: 25² = 625</h3>
+            <p>Take the tens digit, multiply it by itself + 1, then put 25 after it: 25² = 2×3 → 625; 35² = 3×4 → 1225; 15² = 1×2 → 225.</p>
+            <div class="example">
+                <span class="cite">30 June Evening · Q24</span>
+                <p class="q-stem">The difference between simple and compound interest compounded annually on a certain sum of money for 2 years at 4% per annum is ₹ 1. Find the sum:</p>
+                <ol class="q-opts"><li>₹ 676</li><li>₹ 850</li><li>₹ 1250</li><li>₹ 625</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Use the rule that the difference between compound and simple interest for 2 years is the sum times the rate squared over 100 squared.</p>
+                  <p>Difference = sum x (4/100) x (4/100)<br>1 = sum x 0.0016<br>Sum = 1 / 0.0016 = 625</p>
+                  <p>Answer: (4) ₹ 625</p>
+                </div>
+                <span class="answer">Answer: (4) ₹ 625</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">5</span>×5, ×25 and ×125 without multiplying</h3>
+            <p>×5 = ÷2 then ×10. ×25 = ÷4 then ×100. ×125 = ÷8 then ×1000. And 1.25 = 5/4, 1.2 = 6/5, 1.1 = 11/10 — multiply fractions and cancel.</p>
+            <div class="example">
+                <span class="cite">30 June Evening · Q25</span>
+                <p class="q-stem">The percentage profit earned by selling an article for ₹ 1920 is equal to the percentage loss incurred by selling the same article for ₹ 1280. What should be the selling price of the article so as to make a profit of 25%?</p>
+                <ol class="q-opts"><li>₹ 2100</li><li>₹ 1950</li><li>₹ 1900</li><li>₹ 2000</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Find the cost price first, since the profit percentage and the loss percentage are equal, then add 25% profit to it.</p>
+                  <p>Let the cost price be x.<br>Profit percentage = (1920 - x) / x, loss percentage = (x - 1280) / x<br>They are equal, so 1920 - x = x - 1280<br>2x = 3200, so x = 1600<br>Selling price for 25% profit = 1600 x 125 / 100 = 2000</p>
+                  <p>Answer: (4) ₹ 2000</p>
+                </div>
+                <span class="answer">Answer: (4) ₹ 2000</span>
+              </div>
+            <div class="example">
+                <span class="cite">22 June Morning · Q25</span>
+                <p class="q-stem">Match the LIST-I with LIST-II</p>
+                <div class="q-lists"><div><div class="q-list-title">LIST-I</div><ul><li><span class="k">A.</span>Total % of increase if price increased successively by 25%, 20% and 10%</li><li><span class="k">B.</span>Total % of increase if price increased successively by 25% and 20% then decreased by 10%</li><li><span class="k">C.</span>Total % of decrease when price is increased by 25% and decreased successively by 20% and 10%</li><li><span class="k">D.</span>Total % of decrease when price is decreased successively by 25%, 20% and 10%</li></ul></div><div><div class="q-list-title">LIST-II</div><ul><li><span class="k">I.</span>46</li><li><span class="k">II.</span>65</li><li><span class="k">III.</span>35</li><li><span class="k">IV.</span>10</li></ul></div></div>
+                <p class="q-trailer">Choose the correct answer from the options given below:</p>
+                <ol class="q-opts"><li>A-II, B-I, C-III, D-IV</li><li>A-IV, B-III, C-II, D-I</li><li>A-II, B-III, C-IV, D-I</li><li>A-I, B-II, C-IV, D-III</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Multiply the price factors step by step; a rise multiplies by more than 1, a fall by less than 1.</p>
+                  <p>A: 1.25 x 1.20 x 1.10 = 1.65, so a 65% rise (II)<br>B: 1.25 x 1.20 x 0.90 = 1.35, so a 35% rise (III)<br>C: 1.25 x 0.80 x 0.90 = 0.90, so a 10% fall (IV)<br>D: 0.75 x 0.80 x 0.90 = 0.54, so a 46% fall (I)</p>
+                  <p>Answer: (3) A-II, B-III, C-IV, D-I</p>
+                </div>
+                <span class="answer">Answer: (3) A-II, B-III, C-IV, D-I</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">6</span>LCM × HCF = the product of the two numbers</h3>
+            <p>If you know the sum and the product, the sum of squares is (a + b)² − 2ab. No need to find the numbers themselves.</p>
+            <div class="example">
+                <span class="cite">23 June Evening · Q21</span>
+                <p class="q-stem">The sum of two numbers is 20 and the product of their LCM and HCF is 96. Then the sum of squares of these numbers is equal to:</p>
+                <ol class="q-opts"><li>208</li><li>582</li><li>2308</li><li>1033</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Use the rule that LCM x HCF equals the product of the two numbers, then use the sum of squares rule.</p>
+                  <p>Let the numbers be a and b.<br>a + b = 20<br>LCM x HCF = a x b = 96</p>
+                  <p>a squared + b squared = (a + b) squared - 2ab<br>= 20 squared - 2 x 96<br>= 400 - 192<br>= 208</p>
+                  <p>Answer: (1) 208</p>
+                </div>
+                <span class="answer">Answer: (1) 208</span>
+              </div>
+          </div>
+
+          <div class="trick">
+            <h3><span class="n">7</span>For remainders, use the remainders only</h3>
+            <p>Never work with the whole numbers. Reduce each number to its remainder first, then do the arithmetic on the remainders.</p>
+            <div class="example">
+                <span class="cite">23 June Morning · Q21</span>
+                <p class="q-stem">The numbers a, b, c are such that when divided by 8, they leave the remainders 5, 7, 9 respectively. Then the remainder when 2a+3b+4c is divided by 4 is equal to</p>
+                <ol class="q-opts"><li>2</li><li>3</li><li>5</li><li>7</li></ol>
+                <div class="lbl sol-lbl">Full solution</div>
+                <div class="work">
+                  <p>What to do: Work with remainders when divided by 4, since 2a + 3b + 4c only needs each part's remainder on division by 4.</p>
+                  <p>a leaves remainder 5 on division by 8, so a is odd.<br>2a leaves remainder 2 on division by 4.</p>
+                  <p>b leaves remainder 7 on division by 8, so b leaves remainder 3 on division by 4.<br>3b leaves remainder 9, which is 1, on division by 4.</p>
+                  <p>4c is a multiple of 4, so it leaves remainder 0.</p>
+                  <p>Remainder of 2a + 3b + 4c on division by 4 = 2 + 1 + 0 = 3</p>
+                  <p>Answer: (2) 3</p>
+                </div>
+                <span class="answer">Answer: (2) 3</span>
+              </div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="block" id="skip">
+        <div class="block-head">
+          <h2>What NOT to drill</h2>
+          <p>These are the things candidates usually revise for these units that June 2026 did not test at all — or barely tested. Don’t spend your last ten days on them:</p>
+        </div>
+        <div class="skip-list">
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>Assertion–Reason questions: 0</strong> in all 800 June 2026 questions. The format appeared in Dec 2023 and Jan 2026, but not once in this cycle. Know the format; don’t drill it.</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>Binary / number-system conversion as a maths topic: 0</strong> in Units V–VII. The 4 binary questions in this cycle sit in Unit VIII (ICT) — revise them there, not here.</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>Venn diagrams: only 1 question</strong> (23 June Evening Q26).</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>“Square of opposition” by name: only 1 explicit mention</strong> (23 June Morning Q26). The idea is tested through proposition questions instead — learn the A/E/I/O relations, not the label.</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>DI with pie charts or bar charts: 0.</strong> All 16 DI sets are tables. Practise tables only.</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>Probability questions: 0</strong> in these units. The binomial questions are about variance, not probability.</p></div>
+          <div class="skip"><span class="x" aria-hidden="true">×</span><p><strong>Sampling: only 3 questions,</strong> all in Unit II (research), not here.</p></div>
+        </div>
+      </section>
+
+      <section class="block" id="plan">
+        <div class="block-head">
+          <h2>How to use this in the last 10 days</h2>
+        </div>
+        <div class="plan">
+          <ul>
+            <li><strong>Day 1:</strong> read this guide once (10 minutes) and do the 14 worked examples by hand.</li>
+            <li><strong>Day 2–3:</strong> sit the DI table (Q1–5) and the ordering questions (Q12, Q22–23) from any two shifts — they are the most predictable marks in the paper.</li>
+            <li><strong>Day 4–5:</strong> drill fallacies and propositions from the matching questions — they repeat the same six fallacies and the same four letters.</li>
+            <li><strong>After that:</strong> one full Paper 1 a day, and whenever a number question slows you down, come back to the one method for its type. The paper rewards the method, not the memory.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer>
+        <p>Sources: UGC-NET-June-2026-All-Paper1-Papers.json (800 questions, 16 shifts; keys are the Human Peritus third-party key, not NTA official), PATTERN-ANALYSIS.md, quick-numericals-solutions.json and all-questions-solutions.json. All counts on this page were computed from the JSON; every worked example’s answer was checked against the source key.</p>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var cards = Array.prototype.slice.call(document.querySelectorAll(".type-card"));
+        var progress = document.getElementById("progressLine");
+        var read = {};
+
+        function updateProgress() {
+          var n = Object.keys(read).length;
+          progress.textContent = n + " of 14 opened";
+        }
+
+        function closeAll() {
+          cards.forEach(function (c) {
+            c.classList.remove("open");
+            c.querySelector(".type-head").setAttribute("aria-expanded", "false");
+          });
+        }
+
+        function openCard(card, scroll) {
+          closeAll();
+          card.classList.add("open");
+          card.classList.add("read");
+          card.querySelector(".type-head").setAttribute("aria-expanded", "true");
+          read[card.id] = true;
+          updateProgress();
+          if (scroll) {
+            try { card.scrollIntoView({ behavior: "smooth", block: "start" }); }
+            catch (e) { card.scrollIntoView(); }
+          }
+        }
+
+        cards.forEach(function (card) {
+          var head = card.querySelector(".type-head");
+          head.addEventListener("click", function () {
+            if (card.classList.contains("open")) {
+              card.classList.remove("open");
+              head.setAttribute("aria-expanded", "false");
+            } else {
+              openCard(card, false);
+            }
+          });
+        });
+
+        document.querySelectorAll(".next-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var target = btn.getAttribute("data-next");
+            if (target === "tricks") {
+              var t = document.getElementById("tricks");
+              try { t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+              catch (e) { t.scrollIntoView(); }
+              return;
+            }
+            var next = document.getElementById("type-" + target);
+            if (next) openCard(next, true);
+          });
+        });
+
+        updateProgress();
+      })();
+    </script>
+  </body>
+</html>
