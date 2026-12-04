@@ -183,6 +183,12 @@
       }
       .badge.done { background: var(--green-bg); color: var(--green); }
       .badge.fresh { background: var(--surface-2); color: var(--ink-soft); }
+      /* Permanent completion marks (2026-12-05): the green check circle
+         on a set card with a submitted attempt (server truth, from
+         test_attempts) and beside a topic card's accuracy line. Same
+         badge as the resource pages; readable in both themes. */
+      .cy-done-badge { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#16a34a; color:#fff; font-size:13px; font-weight:800; line-height:1; flex:0 0 auto; vertical-align:-4px; }
+      .set-card .top-marks { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; }
       .set-card .best { font-size: 0.92rem; }
       .set-card .best b { font-size: 1.05rem; }
       .start-btn {
@@ -2018,6 +2024,36 @@ void main(){
           try { store.set(BEST_KEY, JSON.stringify(best)); } catch (e) {}
         }
       }
+      /* ---------- Server completion marks (2026-12-05) ----------
+         The shelf's "Attempted" badge + best score come from the local
+         best-score store (this device only). The green ✓ comes from
+         test_attempts — a submitted attempt on any device. Signed out:
+         no fetch, no marks, no errors. After the fetch lands, best
+         scores are backfilled from the server rows (never overwriting
+         a better local best — saveBest keeps the max), so a set
+         completed on another device shows Attempted + best score + ✓.
+         The shelf re-renders only while home is showing. */
+      var serverDone = {}; /* 'subject:setNum' -> true, from test_attempts */
+      var serverDoneLoaded = false;
+      function serverDoneKey(subject, setNum) { return subject + ':' + setNum; }
+      function loadServerAttempts() {
+        if (serverDoneLoaded) return;
+        if (!window.CYSupa || !window.CYSupa.getUser || !window.CYSupa.fetchAttempts) return;
+        window.CYSupa.getUser().then(function (user) {
+          if (!user) return;
+          return window.CYSupa.fetchAttempts(user.id).then(function (rows) {
+            serverDoneLoaded = true;
+            (rows || []).forEach(function (a) {
+              if (!a || a.kind !== 'mock') return;
+              serverDone[serverDoneKey(a.subject, a.set_number)] = true;
+              if (a.score != null && a.total) {
+                try { saveBest(a.subject, a.set_number, a.score, Math.round((a.score / a.total) * 100)); } catch (e) {}
+              }
+            });
+            if ($('screen-home') && $('screen-home').className.indexOf('active') !== -1) renderHome();
+          }).catch(function () {});
+        }).catch(function () {});
+      }
 
       /* ---------- Topic practice (Stage 4, 2026-12-01) ----------
          Short tests on one topic, drawn from HIGH-confidence questions
@@ -2263,7 +2299,7 @@ void main(){
         if (!row || !row.attempted) return '<div class="pool" style="color:var(--ink-soft)">Not attempted yet</div>';
         var acc = (typeof row.accuracy === 'number') ? row.accuracy : (row.correct / row.attempted);
         var pct = Math.round(acc * 100);
-        return '<div class="pool" style="color:var(--ink-soft)">Your accuracy: ' + pct + '% · ' + row.attempted + ' answered</div>';
+        return '<div class="pool" style="color:var(--ink-soft)">Your accuracy: ' + pct + '% · ' + row.attempted + ' answered <span class="cy-done-badge" title="Completed">✓</span></div>';
       }
       function renderTopicList() {
         var list = $('topic-list');
@@ -2585,9 +2621,11 @@ void main(){
          (English only, online only in v1). */
       function pypCardHTML(best) {
         var pb = best[PYP_SUBJECT + ':' + PYP_SET];
+        var pdone = !!serverDone[serverDoneKey(PYP_SUBJECT, PYP_SET)];
         return '<article class="set-card">' +
           '<div class="top"><h3>Previous Year Paper \u2014 June 2026</h3>' +
-          (pb ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
+          '<span class="top-marks">' + (pdone ? '<span class="cy-done-badge" title="Completed">✓</span>' : '') +
+          (pb ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</span></div>' +
           '<div class="meta">Paper 1 + Paper 2 \u00b7 150 questions \u00b7 300 marks \u00b7 180 min \u00b7 29 June 2026, Shift 2</div>' +
           (pb ? '<div class="best">Best score: <b>' + pb.score + ' / 300</b> (' + pb.pct + '%)</div>'
              : '<div class="best" style="color:var(--ink-soft)">The real June 2026 paper, as held \u2014 English only.</div>') +
@@ -2601,10 +2639,12 @@ void main(){
         var html = '<p class="home-note" style="grid-column: 1 / -1;">The real Paper 1 from all 15 June 2026 shifts \u2014 English only, online only. Each shift is a 60-minute test, 2 marks per question.</p>';
         P1_2026_SETS.forEach(function (s) {
           var b = best[P1_2026_SUBJECT + ':' + s.n];
+          var done = !!serverDone[serverDoneKey(P1_2026_SUBJECT, s.n)];
           var maxMarks = s.q * 2;
           html += '<article class="set-card">' +
             '<div class="top"><h3>' + esc(p1SetLabel(s.n)) + '</h3>' +
-            (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</div>' +
+            '<span class="top-marks">' + (done ? '<span class="cy-done-badge" title="Completed">✓</span>' : '') +
+            (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Previous year paper</span>') + '</span></div>' +
             '<div class="meta">Paper 1 \u00b7 ' + s.q + ' questions \u00b7 ' + maxMarks + ' marks \u00b7 60 min' + (s.dropped ? ' \u00b7 ' + s.dropped + ' dropped by NTA' : '') + '</div>' +
             (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + maxMarks + '</b> (' + b.pct + '%)</div>'
                : '<div class="best" style="color:var(--ink-soft)">The real June 2026 Paper 1 shift \u2014 English only.</div>') +
@@ -2689,9 +2729,11 @@ void main(){
           var html = resumeCardHTML();
           for (var n = 1; n <= cfg.sets; n++) {
             var b = best[currentSubject + ':' + n];
+            var done = !!serverDone[serverDoneKey(currentSubject, n)];
             html += '<article class="set-card">' +
               '<div class="top"><h3>Mock Test ' + n + '</h3>' +
-              (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Not attempted</span>') + '</div>' +
+              '<span class="top-marks">' + (done ? '<span class="cy-done-badge" title="Completed">✓</span>' : '') +
+              (b ? '<span class="badge done">Attempted</span>' : '<span class="badge fresh">Not attempted</span>') + '</span></div>' +
               '<div class="meta">Paper 1 + Paper 2 \u00b7 ' + cfg.totalQ + ' questions \u00b7 ' + (cfg.totalQ * 2) + ' marks \u00b7 ' + cfg.timeMin + ' min</div>' +
               (b ? '<div class="best">Best score: <b>' + b.score + ' / ' + (cfg.totalQ * 2) + '</b> (' + b.pct + '%)</div>'
                  : '<div class="best" style="color:var(--ink-soft)">No attempt yet \u2014 best score will appear here.</div>') +
@@ -3495,6 +3537,7 @@ void main(){
           delete recCache[subject];
           lastResult = { kind: 'mock', subject: subject, setNum: setNum, qs: r.questions, answers: answers, total: r.score, p1: r.p1, p2: r.p2, pct: r.pct, maxMarks: maxMarks, p1Max: p1Count * 2, p2Max: maxMarks - p1Count * 2, totalQ: totalQ, taken: r.duration_seconds, correct: r.correct, wrong: r.wrong, skipped: r.skipped, auto: !!auto, lang: exam.lang || 'en' };
           saveBest(subject, setNum, r.score, r.pct);
+          serverDone[serverDoneKey(subject, setNum)] = true;
           renderResults();
           showScreen('results');
         }).catch(function () { showGradeError(auto); });
@@ -3961,6 +4004,7 @@ void main(){
         });
       }
       renderHome();
+      loadServerAttempts();
       /* Resume deep link (?resume=1, from the dashboard "Continue where
          you left off" card): jump straight into the saved exam instead
          of landing on the shelf. Runs once on boot, only when a saved
