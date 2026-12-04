@@ -164,7 +164,23 @@
 <style>/* site chrome clearance */
 body{padding-top:84px !important;}
 
-html[data-theme="light"]{ --bg:#0c0c12; --panel:#15151f; --panel2:#1b1b28; --line:#2a2a3a; --text:#e8e8f0; --muted:#a3a3b5; --faint:#7c7c90; --purple:#7c3aed; --purple-soft:#a78bfa; --purple-dim:#2a1e4d; --good:#34d399; --good-bg:#0e2a22; --bad:#f87171; --bad-bg:#33161a; --radius:14px; }
+html[data-theme="light"]{ --bg:#ffffff; --panel:#ffffff; --panel2:#f4f4f6; --line:#e4e4e7; --text:#111111; --muted:#52525b; --faint:#71717a; --purple:#7c3aed; --purple-soft:#6d28d9; --purple-dim:#ede9fe; --good:#15803d; --good-bg:#dcfce7; --bad:#dc2626; --bad-bg:#fee2e2; --radius:14px; }
+
+/* header: the liquid-glass .nimbus-nav class (styles.css) sets
+   position:relative, which beats .nav's fixed — the header scrolled
+   away and sat 100px down here. Pin it back to the top. */
+.nav.nimbus-nav{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));}
+/* chrome buttons: the pages' generic button rules stretched Login /
+   the theme toggle (hub line-height, June min-height:44px) and
+   underlined them. */
+.nav .login-btn,.nav .theme-toggle{height:34px;min-height:0;line-height:normal;text-decoration:none;}
+
+/* light-mode fixes for literal colours in the page's own CSS */
+html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3{color:#111111;}
+html[data-theme="light"] thead th{color:#111111;}
+html[data-theme="light"] tbody tr:nth-child(even){background:#f7f7f9;}
+html[data-theme="light"] .card .name{color:#111111;}
+html[data-theme="light"] .score-big{color:#111111;}
 </style>
 </head>
 <body>
