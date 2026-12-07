@@ -97,6 +97,13 @@
         background: var(--purple-soft); border: 1px solid rgba(124, 58, 237, 0.35);
         padding: 4px 10px; border-radius: 999px;
       }
+      /* Permanent completion marks (CYProgress, migration 030): the
+         green "✓ Done" pill on a completed set card, and on a shift
+         card when all its sets are done. Same green in both themes. */
+      .set-card .set-tag.done {
+        color: var(--green); background: var(--green-soft);
+        border-color: var(--green);
+      }
       .set-card.full {
         grid-column: 1 / -1;
         border-color: rgba(124, 58, 237, 0.55);
@@ -379,6 +386,7 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
       </section>
     </main>
 
+<script src="/supabase.js"></script>
     <script>
       var SHIFTS = [
   {
@@ -12237,6 +12245,7 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
         var card = document.createElement("button");
         card.type = "button";
         card.className = "set-card";
+        card.setAttribute("data-shift-id", sh.id);
         card.setAttribute("aria-label", "Open " + sh.name + ", " + count + " questions, 5 sets plus full paper");
         var name = document.createElement("p");
         name.className = "set-name";
@@ -12257,6 +12266,12 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
           tag.textContent = sh.dropped.length === 1 ? "1 question dropped" : sh.dropped.length + " questions dropped";
           card.appendChild(tag);
         }
+        if (window.CYProgress && juneShiftDone(sh)) {
+          var shiftDoneTag = document.createElement("span");
+          shiftDoneTag.className = "set-tag done";
+          shiftDoneTag.textContent = "✓ Done";
+          card.appendChild(shiftDoneTag);
+        }
         card.addEventListener("click", function () { openShift(sh); });
         shiftGrid.appendChild(card);
       });
@@ -12269,6 +12284,7 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
           var card = document.createElement("button");
           card.type = "button";
           card.className = "set-card" + (s.id === "full" ? " full" : "");
+          card.setAttribute("data-set-key", juneKey(shift.id, s.id));
           card.setAttribute("aria-label", "Start " + s.name + ", questions " + s.from + " to " + s.to + ", " + s.count * MARKS_EACH + " marks");
           var name = document.createElement("p");
           name.className = "set-name";
@@ -12289,6 +12305,12 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
             tag.textContent = s.tag;
             card.appendChild(tag);
           }
+          if (window.CYProgress && window.CYProgress.has(juneKey(shift.id, s.id))) {
+            var doneTag = document.createElement("span");
+            doneTag.className = "set-tag done";
+            doneTag.textContent = "✓ Done";
+            card.appendChild(doneTag);
+          }
           card.addEventListener("click", function () { startSet(shift, s); });
           grid.appendChild(card);
         });
@@ -12305,6 +12327,7 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
         document.getElementById("sets-lede").textContent = lede;
         document.getElementById("sets-note").textContent = "Answers — " + shift.keyNote + ".";
         buildSetCards(shift);
+        applyJuneSetMarks(shift);
         show("sets");
       }
 
@@ -12376,6 +12399,9 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
       }
 
       function renderResults() {
+        /* Permanent completion mark (CYProgress, migration 030): the set
+           is done the moment its quiz finishes, any score. */
+        if (window.CYProgress && state.shift && state.set) window.CYProgress.mark(juneKey(state.shift.id, state.set.id));
         var total = state.list.length;
         var maxMarks = total * MARKS_EACH;
         var marks = state.score * MARKS_EACH;
@@ -12486,6 +12512,65 @@ html[data-theme="light"] body{background-image:radial-gradient(rgba(0,0,0,.06) 1
           renderResults();
         }
       });
+
+      /* ---------- Permanent completion marks (CYProgress, migration 030)
+         The local mirror loads synchronously so stored marks render on
+         first paint; the server merge re-renders when it lands. A shift
+         card is "Done" when every set of that shift (sets 1–5 + full)
+         is done. The standalone full Psychology paper has no card, so
+         its key is marked but never displayed. */
+      function juneKey(shiftId, setId) { return 'june:set:' + shiftId + ':' + setId; }
+      function juneShiftDone(sh) {
+        if (!window.CYProgress) return false;
+        var sets = setsForShift(sh);
+        for (var i = 0; i < sets.length; i++) {
+          if (!window.CYProgress.has(juneKey(sh.id, sets[i].id))) return false;
+        }
+        return sets.length > 0;
+      }
+      function juneSetTag(card, done) {
+        var tag = null;
+        var tags = card.querySelectorAll('.set-tag.done');
+        if (tags.length) tag = tags[0];
+        if (done && !tag) {
+          tag = document.createElement('span');
+          tag.className = 'set-tag done';
+          tag.textContent = '✓ Done';
+          card.appendChild(tag);
+        } else if (!done && tag) {
+          tag.remove();
+        }
+      }
+      function applyJuneShiftMarks() {
+        if (!window.CYProgress || !shiftGrid) return;
+        var cards = shiftGrid.querySelectorAll('.set-card');
+        for (var i = 0; i < cards.length; i++) {
+          var card = cards[i];
+          var shId = card.getAttribute('data-shift-id');
+          if (!shId) continue;
+          var sh = null;
+          for (var j = 0; j < SHIFTS.length; j++) { if (SHIFTS[j].id === shId) { sh = SHIFTS[j]; break; } }
+          if (sh) juneSetTag(card, juneShiftDone(sh));
+        }
+      }
+      function applyJuneSetMarks(shift) {
+        if (!window.CYProgress || !grid) return;
+        var cards = grid.querySelectorAll('.set-card');
+        for (var i = 0; i < cards.length; i++) {
+          var card = cards[i];
+          var key = card.getAttribute('data-set-key');
+          if (!key) continue;
+          juneSetTag(card, window.CYProgress.has(key));
+        }
+      }
+      if (window.CYProgress) {
+        applyJuneShiftMarks();
+        window.CYProgress.onChange(function () {
+          applyJuneShiftMarks();
+          if (state.shift) applyJuneSetMarks(state.shift);
+        });
+        window.CYProgress.load();
+      }
     </script>
   
 <footer class="footer"><div class="container"><div class="footer-links"><a href="/">Home</a><a href="/about/">About</a><a href="/pricing/">Pricing</a><a href="/changexed/mock-tests/">Mock Tests</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund/">Refund</a><a href="https://www.youtube.com/@ChangeXed" target="_blank" rel="noopener">Contact</a></div><img src="/logo.png" alt="ChangeYourself" class="footer-logo"><p class="footer-tag">ChangeYourself — Learn. Grow. Transform.</p><p class="footer-copy">© 2026 ChangeYourself.in</p></div></footer>
