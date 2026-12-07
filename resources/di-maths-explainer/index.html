@@ -1045,11 +1045,34 @@ html[data-theme="light"] table:not(.q-table) thead th{color:var(--muted);}
       </footer>
     </div>
 
+<script src="/supabase.js"></script>
     <script>
       (function () {
         var cards = Array.prototype.slice.call(document.querySelectorAll(".type-card"));
         var progress = document.getElementById("progressLine");
         var read = {};
+
+        /* Permanent completion marks (CYProgress, migration 030): the
+           local mirror loads synchronously so stored marks render on
+           first paint; the server merge re-renders when it lands. The
+           existing .read styling (solid accent number badge) IS the
+           persistent mark — it is now driven by stored state. */
+        function diKey(card){ return 'di:type:' + card.id; }
+        function applyDiMarks(){
+          if (!window.CYProgress) return;
+          cards.forEach(function (card){
+            if (window.CYProgress.has(diKey(card))){
+              card.classList.add('read');
+              read[card.id] = true;
+            }
+          });
+          updateProgress();
+        }
+        if (window.CYProgress){
+          applyDiMarks();
+          window.CYProgress.onChange(applyDiMarks);
+          window.CYProgress.load();
+        }
 
         function updateProgress() {
           var n = Object.keys(read).length;
@@ -1069,6 +1092,7 @@ html[data-theme="light"] table:not(.q-table) thead th{color:var(--muted);}
           card.classList.add("read");
           card.querySelector(".type-head").setAttribute("aria-expanded", "true");
           read[card.id] = true;
+          if (window.CYProgress) window.CYProgress.mark(diKey(card));
           updateProgress();
           if (scroll) {
             try { card.scrollIntoView({ behavior: "smooth", block: "start" }); }
