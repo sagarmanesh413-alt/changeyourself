@@ -10,16 +10,24 @@
   window.__CYAuthLoaded = true;
 
   var GOOGLE_LABEL = "Continue with Google";
-  /* The 10 UGC NET subjects (same slugs as the dashboard). The subject
-     picker only ever offers these, so the server-side CHECK in
-     migration 008 can never see an invalid value from this UI. */
+  /* The 21 UGC NET subjects (same slugs and order as the mock app's
+     SUBJECTS and the dashboard's SUBJECT_ORDER). The subject picker only
+     ever offers these, so the server-side CHECK in migration 008 (widened
+     by 042 to all 21) can never see an invalid value from this UI. */
   var SUBJECTS = [
     ["psychology", "Psychology"], ["commerce", "Commerce"],
     ["management", "Management"], ["english", "English"],
     ["political-science", "Political Science"], ["history", "History"],
     ["economics", "Economics"],
     ["computer-science", "Computer Science and Applications"],
-    ["sociology", "Sociology"], ["law", "Law"]
+    ["sociology", "Sociology"], ["law", "Law"],
+    ["hindi", "Hindi"], ["geography", "Geography"],
+    ["education", "Education"], ["sanskrit", "Sanskrit"],
+    ["philosophy", "Philosophy"], ["anthropology", "Anthropology"],
+    ["social-work", "Social Work"], ["home-science", "Home Science"],
+    ["public-administration", "Public Administration"],
+    ["library-information-science", "Library and Information Science"],
+    ["mass-communication-journalism", "Mass Communication and Journalism"]
   ];
   /* Handoff to the dashboard onboarding step: the name/subject typed
      here are only saved AFTER the email code is verified. */
