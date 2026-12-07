@@ -11,7 +11,7 @@
  * cannot break the whole install — files that cannot be fetched are
  * simply skipped.
  */
-var CACHE = 'cy-shell-v26'; /* bump on ANY shell change: supabase.js gained CYProgress (completion marks, 2026-12-05) */
+var CACHE = 'cy-shell-v27'; /* bump on ANY shell change: 11 new UGC NET subjects wired into mock app + dashboard (2026-12-07) */
 var SHELL = [
   '/changexed/mock-tests/',
   '/changexed/',
