@@ -190,6 +190,10 @@ html[data-theme="light"] .watchout h3{color:#fbbf24;}
    check circle shown on a completed unit card and in the unit header.
    Same badge as the other pages; readable in both themes. */
 .cy-done-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;font-weight:800;line-height:1;flex:0 0 auto;vertical-align:-4px;}
+/* The header badge starts hidden (refreshUnitHeader sets .hidden); the
+   display rule above would otherwise override the hidden attribute and
+   show the badge on every unit, done or not. */
+.cy-done-badge[hidden]{display:none;}
 .uhead .cy-done-badge{margin-left:6px;}
 </style>
 </head>
