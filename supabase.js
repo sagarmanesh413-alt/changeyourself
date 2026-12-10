@@ -679,6 +679,188 @@
       };
     }
   };
+
+  /* ---------- Highlights (2026-12-10, migration 043) ----------
+     Highlighting tool for the Resources study pages: readers mark
+     important words/sentences; highlights auto-save and can be
+     reviewed later from a "My Highlights" panel. Same local-first
+     dual-write as CYProgress:
+       - the local mirror (guarded store, key cy-highlights-v1) is
+         written synchronously, so a highlight shows instantly and
+         survives reloads on this device even when offline or signed
+         out. Mirror shape: { u: userId|null, items: [...] }; each
+         item is { id, page, text, context_before, context_after,
+         anchor, created_at } — text + context, never DOM ranges.
+       - when signed in, the same item is upserted to user_highlights
+         (by client-generated uuid id, so two devices never collide);
+         load() merges the server rows into the mirror and backfills
+         local-only items to the server.
+     Offline limit (known): if the server write fails, the local mirror
+     keeps the highlight on this device but it is not synced — there is
+     no sync queue in this pass. Never throws, never prompts. */
+  var HL_KEY = "cy-highlights-v1";
+  var hlItemsMem = null; /* merged local + server items */
+  var hlListeners = [];
+  function hlUuid() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) {}
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+  function hlValidItem(it) {
+    return it && typeof it.id === "string" && it.id
+      && typeof it.page === "string" && it.page
+      && typeof it.text === "string" && it.text;
+  }
+  function hlReadMirror() {
+    try {
+      var raw = store.getItem(HL_KEY);
+      if (!raw) return { u: null, items: [] };
+      var parsed = JSON.parse(raw);
+      if (!parsed || !(parsed.items instanceof Array)) return { u: null, items: [] };
+      return { u: parsed.u || null, items: parsed.items.filter(hlValidItem) };
+    } catch (e) { return { u: null, items: [] }; }
+  }
+  function hlWriteMirror(u, items) {
+    try { store.setItem(HL_KEY, JSON.stringify({ u: u || null, items: items })); } catch (e) {}
+  }
+  function hlItems() {
+    if (!hlItemsMem) hlItemsMem = hlReadMirror().items.slice();
+    return hlItemsMem;
+  }
+  function hlNotify() {
+    var items = hlItems().slice();
+    hlListeners.slice().forEach(function (fn) {
+      try { fn(items); } catch (e) {}
+    });
+  }
+  function hlServerUpsert(item, userId) {
+    return loadClient().then(function (c) {
+      if (!c) return;
+      return c.from("user_highlights")
+        .upsert({
+          id: item.id, user_id: userId, page: item.page, text: item.text,
+          context_before: item.context_before || "",
+          context_after: item.context_after || "",
+          anchor: item.anchor || "", created_at: item.created_at || new Date().toISOString()
+        }, { onConflict: "id" })
+        .then(function () {})
+        .catch(function () {});
+    }).catch(function () {});
+  }
+  function hlServerDelete(id, userId) {
+    return loadClient().then(function (c) {
+      if (!c) return;
+      return c.from("user_highlights").delete().eq("user_id", userId).eq("id", id)
+        .then(function () {})
+        .catch(function () {});
+    }).catch(function () {});
+  }
+  var CYHighlights = {
+    /* Synchronous read of the merged items (local mirror + anything
+       load() has merged in). Safe to call before load(). */
+    all: function () { return hlItems().slice(); },
+    forPage: function (page) {
+      return hlItems().filter(function (it) { return it.page === page; });
+    },
+    /* Save a highlight: local mirror now, server when signed in. */
+    add: function (item) {
+      if (!item || typeof item !== "object") return null;
+      if (!item.id || typeof item.id !== "string") item.id = hlUuid();
+      if (!item.text || typeof item.text !== "string") return null;
+      if (!item.page || typeof item.page !== "string") item.page = window.location.pathname || "";
+      item.context_before = item.context_before || "";
+      item.context_after = item.context_after || "";
+      item.anchor = item.anchor || "";
+      item.created_at = item.created_at || new Date().toISOString();
+      hlItems();
+      var found = false;
+      for (var i = 0; i < hlItemsMem.length; i++) {
+        if (hlItemsMem[i].id === item.id) { hlItemsMem[i] = item; found = true; break; }
+      }
+      if (!found) hlItemsMem.push(item);
+      hlWriteMirror(hlReadMirror().u, hlItemsMem);
+      hlNotify();
+      api.getUser().then(function (user) {
+        if (!user) return;
+        var m = hlReadMirror();
+        if (!m.u) hlWriteMirror(user.id, hlItemsMem);
+        hlServerUpsert(item, user.id);
+      }).catch(function () {});
+      return item;
+    },
+    /* Remove a highlight (local + server when signed in). */
+    remove: function (id) {
+      if (!id || typeof id !== "string") return;
+      hlItems();
+      var next = hlItemsMem.filter(function (it) { return it.id !== id; });
+      if (next.length === hlItemsMem.length) return;
+      hlItemsMem = next;
+      hlWriteMirror(hlReadMirror().u, hlItemsMem);
+      hlNotify();
+      api.getUser().then(function (user) {
+        if (!user) return;
+        hlServerDelete(id, user.id);
+      }).catch(function () {});
+    },
+    /* Merge server rows into the local mirror. Signed out: local items
+       stand as-is. Signed in as a different user than the mirror's
+       owner: start from the server rows only. Local-only items (made
+       while signed out) are backfilled to the server. Resolves to the
+       item array. */
+    load: function () {
+      hlItems();
+      return api.getUser().then(function (user) {
+        if (!user) { hlNotify(); return hlItems().slice(); }
+        var local = hlReadMirror();
+        return loadClient().then(function (c) {
+          if (!c) { hlNotify(); return hlItems().slice(); }
+          return c.from("user_highlights").select("*")
+            .eq("user_id", user.id).order("created_at", { ascending: false }).limit(1000)
+            .then(function (r) {
+              var server = (!r.error && r.data) ? r.data.filter(hlValidItem) : [];
+              var byId = {};
+              if (local.u && local.u !== user.id) {
+                /* Different signer: their server rows only. */
+                hlItemsMem = server.slice();
+              } else {
+                server.forEach(function (row) { byId[row.id] = row; });
+                hlItemsMem.forEach(function (it) { if (!byId[it.id]) byId[it.id] = it; });
+                hlItemsMem = Object.keys(byId).map(function (k) { return byId[k]; });
+                hlItemsMem.sort(function (a, b) {
+                  return (b.created_at || "") < (a.created_at || "") ? -1 : 1;
+                });
+                /* Backfill local-only items to the server. */
+                var serverIds = {};
+                server.forEach(function (row) { serverIds[row.id] = true; });
+                hlItemsMem.forEach(function (it) {
+                  if (!serverIds[it.id]) hlServerUpsert(it, user.id);
+                });
+              }
+              hlWriteMirror(user.id, hlItemsMem);
+              hlNotify();
+              return hlItems().slice();
+            })
+            .catch(function () { hlNotify(); return hlItems().slice(); });
+        });
+      }).catch(function () { hlNotify(); return hlItems().slice(); });
+    },
+    /* Register a callback invoked with the item array whenever the
+       merged set changes (add/remove/load). Returns an unsubscribe. */
+    onChange: function (fn) {
+      if (typeof fn !== "function") return function () {};
+      hlListeners.push(fn);
+      return function () {
+        var i = hlListeners.indexOf(fn);
+        if (i !== -1) hlListeners.splice(i, 1);
+      };
+    }
+  };
+
   window.CYSupa = api;
   window.CYProgress = CYProgress;
+  window.CYHighlights = CYHighlights;
 })();
