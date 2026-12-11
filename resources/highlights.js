@@ -4,29 +4,35 @@
    after /supabase.js — same precedent as /resources/gate.js.
 
    Behaviour:
-   - Select text (mouse or touch) -> a small "Highlight" button appears
-     near the selection -> tap to mark it. The mark is a
-     <mark class="cy-hl" data-hl-id="...">, purple-tinted, readable in
-     both themes (text colour is inherited, the tint is translucent).
-   - Click an existing highlight -> a small popover with "Remove
-     highlight".
+   - Select text (mouse or touch) -> a small palette with three
+     colour choices appears near the selection -> tap one to mark it:
+     Important (yellow), To read (blue), Lookback (green). The mark
+     is a <mark class="cy-hl cy-hl-<category>" data-hl-id="...">;
+     every colour is readable in both themes (text colour is
+     inherited, the tint is translucent).
+   - Click an existing highlight -> a small popover with the three
+     colours (tap to recolour) plus "Remove highlight".
    - Auto-save on every mark/remove, no prompt, never throws. Storage
      is the CYHighlights dual-write from supabase.js (guarded
      localStorage mirror cy-highlights-v1 + REST upsert when signed in);
      if supabase.js failed to load, this file keeps its own guarded
      mirror with the same key/shape, so nothing is lost.
    - "Highlights" floating button opens the review panel: highlights
-     grouped by page, each with its text, page name, anchor heading,
-     jump-back link (same page: scroll + flash; other page: opens the
-     page with #cy-hl=<id>) and per-highlight delete. Signed-out users
-     see only their on-device highlights; signed-in users see the
-     server-merged set.
+     grouped by page and filterable by category (All / Important /
+     To read / Lookback), each with its colour dot + category label,
+     text, page name, anchor heading, jump-back link (same page:
+     scroll + flash; other page: opens the page with #cy-hl=<id>)
+     and per-highlight delete. Signed-out users see only their
+     on-device highlights; signed-in users see the server-merged set.
    - Persistence model: each highlight stores { id, page, text,
-     context_before, context_after, anchor, created_at } — text +
-     context, NEVER DOM ranges (ranges break when a page changes). On
-     load, highlights are re-applied by finding the text via its
-     context. A saved highlight whose text can no longer be found stays
-     in the review list (marked not-found) instead of being dropped.
+     category, context_before, context_after, anchor, created_at } —
+     text + context, NEVER DOM ranges (ranges break when a page
+     changes). Categories (migration 044): 'important', 'to-read',
+     'lookback'; rows written before 044 carry no category and
+     default to 'important' on load. On load, highlights are
+     re-applied by finding the text via its context. A saved highlight
+     whose text can no longer be found stays in the review list
+     (marked not-found) instead of being dropped.
 
    Interaction with the sign-in gate: gate.js hides all body children
    while signed out, including this tool's button and panel, so on
@@ -49,6 +55,16 @@
   };
   var MAX_TEXT = 500;
   var CONTEXT_CHARS = 60;
+  /* Colour categories (migration 044): Important = yellow, To read =
+     blue, Lookback = green. */
+  var CATEGORIES = {
+    "important": { label: "Important" },
+    "to-read": { label: "To read" },
+    "lookback": { label: "Lookback" }
+  };
+  var CATEGORY_KEYS = ["important", "to-read", "lookback"];
+  function normCategory(c) { return CATEGORIES[c] ? c : "important"; }
+  function catClass(c) { return "cy-hl cy-hl-" + normCategory(c); }
 
   /* ---------- Guarded storage shim (same as supabase.js) ---------- */
   var mem = {};
@@ -100,7 +116,11 @@
       if (!raw) return { u: null, items: [] };
       var parsed = JSON.parse(raw);
       if (!parsed || !(parsed.items instanceof Array)) return { u: null, items: [] };
-      return { u: parsed.u || null, items: parsed.items.filter(validItem) };
+      /* v1 rows carry no category; they default to Important. */
+      return { u: parsed.u || null, items: parsed.items.filter(validItem).map(function (it) {
+        it.category = normCategory(it.category);
+        return it;
+      }) };
     } catch (e) { return { u: null, items: [] }; }
   }
   function writeMirror(u, list) {
@@ -117,8 +137,9 @@
   }
   function refreshItems() {
     var b = backend();
-    if (b) { try { items = b.all().slice(); return; } catch (e) {} }
-    items = readMirror().items;
+    if (b) { try { items = b.all().slice(); } catch (e) { items = readMirror().items; } }
+    else items = readMirror().items;
+    items.forEach(function (it) { it.category = normCategory(it.category); });
   }
 
   /* ---------- Text helpers ---------- */
@@ -214,7 +235,7 @@
       return best ? norm(best.textContent) : "";
     } catch (e) { return ""; }
   }
-  function wrapRange(range, id) {
+  function wrapRange(range, id, category) {
     if (!range || range.collapsed) return [];
     var marks = [];
     var nodes = [];
@@ -257,7 +278,7 @@
         if (sub.compareBoundaryPoints(Range.END_TO_END, range) > 0) sub.setEnd(range.endContainer, range.endOffset);
         if (sub.collapsed) return;
         var mark = document.createElement("mark");
-        mark.className = "cy-hl";
+        mark.className = catClass(category);
         mark.setAttribute("data-hl-id", id);
         var frag = sub.extractContents();
         mark.appendChild(frag);
@@ -267,7 +288,7 @@
     });
     return marks;
   }
-  function wrapOffsets(group, start, end, id) {
+  function wrapOffsets(group, start, end, id, category) {
     var sc = group.chars[start];
     var ec = group.chars[end - 1];
     if (!sc || !ec) return [];
@@ -276,7 +297,7 @@
       range.setStart(sc.node, sc.idx);
       range.setEnd(ec.node, ec.idx + 1);
     } catch (e) { return []; }
-    return wrapRange(range, id);
+    return wrapRange(range, id, category);
   }
   function findAndWrap(item, groups) {
     var needle = norm(item.text);
@@ -307,7 +328,7 @@
       }
     });
     if (!best) return false;
-    return wrapOffsets(best.group, best.start, best.end, item.id).length > 0;
+    return wrapOffsets(best.group, best.start, best.end, item.id, item.category).length > 0;
   }
   function unwrapMarks(id) {
     var marks = document.querySelectorAll('mark.cy-hl[data-hl-id="' + id + '"]');
@@ -353,15 +374,28 @@
     var style = document.createElement("style");
     style.id = "cy-hl-style";
     style.textContent = [
-      "mark.cy-hl{background:rgba(124,58,237,.32);color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;}",
-      "html[data-theme=\"light\"] mark.cy-hl{background:rgba(124,58,237,.30);}",
+      "mark.cy-hl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;}",
+      "mark.cy-hl-important{background:rgba(250,204,21,.45);}",
+      "mark.cy-hl-to-read{background:rgba(59,130,246,.45);}",
+      "mark.cy-hl-lookback{background:rgba(34,197,94,.45);}",
+      "html[data-theme=\"light\"] mark.cy-hl-important{background:rgba(250,204,21,.55);}",
+      "html[data-theme=\"light\"] mark.cy-hl-to-read{background:rgba(59,130,246,.35);}",
+      "html[data-theme=\"light\"] mark.cy-hl-lookback{background:rgba(34,197,94,.35);}",
       "mark.cy-hl-flash{animation:cyHlFlash 2.2s ease;}",
       "@keyframes cyHlFlash{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,0);}30%{box-shadow:0 0 0 4px rgba(124,58,237,.55);}60%{box-shadow:0 0 0 4px rgba(124,58,237,.25);}}",
       ".cy-hl-ui{font-family:Inter,system-ui,\"DejaVu Sans\",sans-serif;}",
-      "#cy-hl-btn{position:fixed;z-index:97;display:none;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid rgba(167,139,250,.7);background:#7c3aed;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;}",
-      "#cy-hl-btn:hover{background:#6d28d9;}",
+      "#cy-hl-btn{position:fixed;z-index:97;display:none;align-items:center;gap:6px;padding:6px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.14));background:var(--card,#111118);box-shadow:0 8px 24px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;}",
+      "#cy-hl-btn .cy-hl-opt{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:0;background:transparent;color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}",
+      "#cy-hl-btn .cy-hl-opt:hover{background:rgba(255,255,255,.08);}",
+      "#cy-hl-btn .cy-hl-dot,#cy-hl-pop .cy-hl-dot,#cy-hl-panel .cy-hl-dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block;}",
+      ".cy-hl-dot-important{background:#facc15;}",
+      ".cy-hl-dot-to-read{background:#60a5fa;}",
+      ".cy-hl-dot-lookback{background:#4ade80;}",
       "#cy-hl-pop{position:fixed;z-index:96;display:none;width:280px;max-width:calc(100vw - 32px);border-radius:14px;border:1px solid var(--border,rgba(255,255,255,.14));background:var(--card,#111118);color:var(--text,#fff);box-shadow:0 16px 40px rgba(0,0,0,.5);padding:14px;}",
       "#cy-hl-pop .cy-hl-pop-text{font-size:14px;line-height:1.5;color:var(--muted,#a1a1aa);max-height:84px;overflow:hidden;margin:0 0 12px;}",
+      "#cy-hl-pop .cy-hl-swatches{display:flex;gap:8px;margin:0 0 12px;}",
+      "#cy-hl-pop .cy-hl-sw{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 4px;border-radius:9px;border:1px solid var(--border,rgba(255,255,255,.14));background:transparent;color:var(--text,#fff);font-size:12px;font-weight:700;cursor:pointer;}",
+      "#cy-hl-pop .cy-hl-sw.on{border-color:#a78bfa;box-shadow:0 0 0 1px #a78bfa;}",
       "#cy-hl-pop .cy-hl-pop-del{display:block;width:100%;padding:10px;border-radius:10px;border:1px solid rgba(248,113,113,.6);background:transparent;color:#f87171;font-size:14px;font-weight:700;cursor:pointer;}",
       "#cy-hl-fab{position:fixed;top:88px;right:16px;z-index:90;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.14));background:var(--card,#111118);color:var(--text,#fff);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;}",
       "#cy-hl-fab .cy-hl-count{min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#7c3aed;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;}",
@@ -370,6 +404,10 @@
       "#cy-hl-panel .cy-hl-head{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 12px;border-bottom:1px solid var(--border,rgba(255,255,255,.1));}",
       "#cy-hl-panel .cy-hl-title{font-size:19px;font-weight:800;}",
       "#cy-hl-panel .cy-hl-close{border:0;background:transparent;color:var(--muted,#a1a1aa);font-size:24px;line-height:1;cursor:pointer;padding:4px 8px;}",
+      "#cy-hl-panel .cy-hl-filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 2px;}",
+      "#cy-hl-panel .cy-hl-filter{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.14));background:transparent;color:var(--muted,#a1a1aa);font-size:13px;font-weight:700;cursor:pointer;}",
+      "#cy-hl-panel .cy-hl-filter.on{background:#7c3aed;border-color:#a78bfa;color:#fff;}",
+      "#cy-hl-panel .cy-hl-cat{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted,#a1a1aa);margin:0 0 8px;}",
       "#cy-hl-panel .cy-hl-list{flex:1;overflow-y:auto;padding:14px 18px 18px;}",
       "#cy-hl-panel .cy-hl-group{font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted,#a1a1aa);margin:16px 0 8px;}",
       "#cy-hl-panel .cy-hl-group:first-child{margin-top:4px;}",
@@ -443,21 +481,22 @@
       var rect = null;
       try { rect = range.getBoundingClientRect(); } catch (e) { rect = null; }
       var top, left;
+      /* The palette is ~340px wide (three labelled colour choices). */
       if (rect && (rect.width || rect.height)) {
-        top = rect.top - 46;
+        top = rect.top - 52;
         if (top < 8) top = rect.bottom + 8;
-        left = rect.left + (rect.width / 2) - 52;
-        left = Math.max(8, Math.min(left, window.innerWidth - 116));
+        left = rect.left + (rect.width / 2) - 170;
+        left = Math.max(8, Math.min(left, window.innerWidth - 348));
       } else {
         top = 120;
-        left = Math.max(8, (window.innerWidth - 104) / 2);
+        left = Math.max(8, (window.innerWidth - 340) / 2);
       }
       actionBtn.style.top = Math.round(top) + "px";
       actionBtn.style.left = Math.round(left) + "px";
       actionBtn.style.display = "flex";
     } catch (e) { hideAction(); }
   }
-  function createFromSelection() {
+  function createFromSelection(category) {
     try {
       var sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return;
@@ -468,13 +507,13 @@
       if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT).replace(/\s+\S*$/, "");
       var ctx = selectionContext(range);
       var item = {
-        id: uuid(), page: PAGE, text: text,
+        id: uuid(), page: PAGE, text: text, category: normCategory(category),
         context_before: ctx.before, context_after: ctx.after,
         anchor: nearestHeading(range.startContainer),
         created_at: new Date().toISOString()
       };
       saveItem(item);
-      var marks = wrapRange(range.cloneRange(), item.id);
+      var marks = wrapRange(range.cloneRange(), item.id, item.category);
       if (marks.length > 0) applied[item.id] = true;
       else scheduleApply();
       try { sel.removeAllRanges(); } catch (e) {}
@@ -513,6 +552,22 @@
   var pop = null;
   var popId = null;
   function hidePop() { if (pop) pop.style.display = "none"; popId = null; }
+  function recolorItem(id, category) {
+    category = normCategory(category);
+    var it = null;
+    for (var i = 0; i < items.length; i++) { if (items[i].id === id) { it = items[i]; break; } }
+    if (!it || it.category === category) return;
+    it.category = category;
+    var marks = document.querySelectorAll('mark.cy-hl[data-hl-id="' + id + '"]');
+    for (var j = 0; j < marks.length; j++) marks[j].className = catClass(category);
+    saveItem(it);
+    if (pop) {
+      var sws = pop.querySelectorAll(".cy-hl-sw");
+      for (var k = 0; k < sws.length; k++) {
+        sws[k].classList.toggle("on", sws[k].getAttribute("data-hl-cat") === category);
+      }
+    }
+  }
   function showPop(mark) {
     try {
       var id = mark.getAttribute("data-hl-id");
@@ -520,9 +575,14 @@
       for (var i = 0; i < items.length; i++) { if (items[i].id === id) { it = items[i]; break; } }
       var rect = mark.getBoundingClientRect();
       pop.querySelector(".cy-hl-pop-text").textContent = it ? it.text : mark.textContent;
+      var cat = it ? normCategory(it.category) : "important";
+      var sws = pop.querySelectorAll(".cy-hl-sw");
+      for (var k = 0; k < sws.length; k++) {
+        sws[k].classList.toggle("on", sws[k].getAttribute("data-hl-cat") === cat);
+      }
       popId = id;
       var top = rect.bottom + 8;
-      if (top + 150 > window.innerHeight) top = Math.max(8, rect.top - 158);
+      if (top + 190 > window.innerHeight) top = Math.max(8, rect.top - 198);
       var left = Math.max(8, Math.min(rect.left, window.innerWidth - 296));
       pop.style.top = Math.round(top) + "px";
       pop.style.left = Math.round(left) + "px";
@@ -535,6 +595,8 @@
   var panel = null;
   var listEl = null;
   var footEl = null;
+  var filtersEl = null;
+  var panelFilter = "all";
   function pageName(p) { return PAGE_NAMES[p] || p.replace("/resources/", "").replace(/\//g, ""); }
   function fmtDate(iso) {
     try {
@@ -552,9 +614,29 @@
   }
   function renderPanel() {
     if (!listEl) return;
+    var counts = { all: items.length, important: 0, "to-read": 0, lookback: 0 };
+    items.forEach(function (it) { counts[normCategory(it.category)]++; });
+    if (filtersEl) {
+      var fhtml = '<button type="button" class="cy-hl-filter' + (panelFilter === "all" ? " on" : "") + '" data-hl-filter="all">All (' + counts.all + ')</button>';
+      CATEGORY_KEYS.forEach(function (k) {
+        fhtml += '<button type="button" class="cy-hl-filter' + (panelFilter === k ? " on" : "") + '" data-hl-filter="' + k + '"><span class="cy-hl-dot cy-hl-dot-' + k + '"></span>' + CATEGORIES[k].label + ' (' + counts[k] + ')</button>';
+      });
+      filtersEl.innerHTML = fhtml;
+    }
+    if (items.length === 0) {
+      listEl.innerHTML = '<p class="cy-hl-empty">No highlights yet. Select any words or sentences on a study page and pick a colour — they will show up here for review.</p>';
+      return;
+    }
+    var shown = panelFilter === "all"
+      ? items
+      : items.filter(function (it) { return normCategory(it.category) === panelFilter; });
+    if (shown.length === 0) {
+      listEl.innerHTML = '<p class="cy-hl-empty">No ' + esc(CATEGORIES[panelFilter].label) + ' highlights yet. Select text on a study page and pick that colour.</p>';
+      return;
+    }
     var groups = {};
     var order = [];
-    items.forEach(function (it) {
+    shown.forEach(function (it) {
       if (!groups[it.page]) { groups[it.page] = []; order.push(it.page); }
       groups[it.page].push(it);
     });
@@ -565,16 +647,14 @@
       var lb = groups[b][0] && groups[b][0].created_at || "";
       return lb < la ? -1 : 1;
     });
-    if (items.length === 0) {
-      listEl.innerHTML = '<p class="cy-hl-empty">No highlights yet. Select any words or sentences on a study page and tap Highlight — they will show up here for review.</p>';
-      return;
-    }
     var html = "";
     order.forEach(function (p) {
       html += '<div class="cy-hl-group">' + esc(pageName(p)) + '</div>';
       groups[p].forEach(function (it) {
+        var cat = normCategory(it.category);
         var missing = p === PAGE && !!notFound[it.id];
         html += '<div class="cy-hl-item" data-hl-item="' + esc(it.id) + '">' +
+          '<p class="cy-hl-cat"><span class="cy-hl-dot cy-hl-dot-' + cat + '"></span>' + esc(CATEGORIES[cat].label) + '</p>' +
           '<p class="cy-hl-quote">' + esc(it.text) + '</p>' +
           '<p class="cy-hl-meta">' + (it.anchor ? esc(it.anchor) + " · " : "") + fmtDate(it.created_at) + '</p>' +
           (missing ? '<p class="cy-hl-missing">Not found on this page anymore — the text may have changed.</p>' : "") +
@@ -618,18 +698,30 @@
     }
   }
   function buildUI() {
-    actionBtn = document.createElement("button");
-    actionBtn.type = "button";
+    actionBtn = document.createElement("div");
     actionBtn.id = "cy-hl-btn";
     actionBtn.className = "cy-hl-ui";
-    actionBtn.textContent = "Highlight";
-    actionBtn.addEventListener("click", function (e) { e.stopPropagation(); createFromSelection(); });
+    actionBtn.innerHTML = CATEGORY_KEYS.map(function (k) {
+      return '<button type="button" class="cy-hl-opt" data-hl-cat="' + k + '"><span class="cy-hl-dot cy-hl-dot-' + k + '"></span>' + CATEGORIES[k].label + '</button>';
+    }).join("");
+    actionBtn.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-hl-cat]") : null;
+      if (t) { e.stopPropagation(); createFromSelection(t.getAttribute("data-hl-cat")); }
+    });
     document.body.appendChild(actionBtn);
 
     pop = document.createElement("div");
     pop.id = "cy-hl-pop";
     pop.className = "cy-hl-ui";
-    pop.innerHTML = '<p class="cy-hl-pop-text"></p><button type="button" class="cy-hl-pop-del">Remove highlight</button>';
+    pop.innerHTML = '<p class="cy-hl-pop-text"></p>' +
+      '<div class="cy-hl-swatches">' + CATEGORY_KEYS.map(function (k) {
+        return '<button type="button" class="cy-hl-sw" data-hl-cat="' + k + '"><span class="cy-hl-dot cy-hl-dot-' + k + '"></span>' + CATEGORIES[k].label + '</button>';
+      }).join("") + '</div>' +
+      '<button type="button" class="cy-hl-pop-del">Remove highlight</button>';
+    pop.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-hl-cat]") : null;
+      if (t && popId) recolorItem(popId, t.getAttribute("data-hl-cat"));
+    });
     pop.querySelector(".cy-hl-pop-del").addEventListener("click", function () {
       if (popId) removeItem(popId);
       hidePop();
@@ -652,9 +744,15 @@
     panel.innerHTML =
       '<div class="cy-hl-head"><span class="cy-hl-title">My Highlights</span>' +
       '<button type="button" class="cy-hl-close" aria-label="Close">×</button></div>' +
+      '<div class="cy-hl-filters"></div>' +
       '<div class="cy-hl-list"></div>' +
       '<div class="cy-hl-foot">Saved on this device. Sign in to keep highlights on your account.</div>';
     panel.querySelector(".cy-hl-close").addEventListener("click", closePanel);
+    filtersEl = panel.querySelector(".cy-hl-filters");
+    filtersEl.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-hl-filter]") : null;
+      if (t) { panelFilter = t.getAttribute("data-hl-filter") || "all"; renderPanel(); }
+    });
     panel.addEventListener("click", function (e) {
       var t = e.target;
       if (t && t.getAttribute) {
@@ -762,6 +860,8 @@
     items: function () { return items.slice(); },
     appliedCount: function () { return Object.keys(applied).length; },
     notFound: function () { return Object.keys(notFound); },
+    categories: function () { return CATEGORY_KEYS.slice(); },
+    recolor: recolorItem,
     applyAll: applyAll,
     openPanel: openPanel,
     closePanel: closePanel,
