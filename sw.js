@@ -11,7 +11,7 @@
  * cannot break the whole install — files that cannot be fetched are
  * simply skipped.
  */
-var CACHE = 'cy-shell-v24'; /* bump on ANY shell change: permanent completion marks (migration 030) + big 11 subjects + migration 042 CHECK (2026-12-07) */
+var CACHE = 'cy-shell-v25'; /* bump on ANY shell change: permanent completion marks (migration 030) + big 11 subjects + migration 042 CHECK (2026-12-07) */
 var SHELL = [
   '/changexed/mock-tests/',
   '/changexed/',
