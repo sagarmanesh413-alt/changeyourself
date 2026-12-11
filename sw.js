@@ -11,7 +11,7 @@
  * cannot break the whole install — files that cannot be fetched are
  * simply skipped.
  */
-var CACHE = 'cy-shell-v28'; /* bump on ANY shell change: auth.js signup picker extended to 21 subjects (big 11) + migration 042 CHECK (2026-12-07) */
+var CACHE = 'cy-shell-v29'; /* bump on ANY shell change: auth.js signup picker extended to 21 subjects (big 11) + migration 042 CHECK (2026-12-07) */
 var SHELL = [
   '/changexed/mock-tests/',
   '/changexed/',
