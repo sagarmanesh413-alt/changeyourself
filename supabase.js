@@ -769,8 +769,11 @@
          written synchronously, so a highlight shows instantly and
          survives reloads on this device even when offline or signed
          out. Mirror shape: { u: userId|null, items: [...] }; each
-         item is { id, page, text, context_before, context_after,
-         anchor, created_at } — text + context, never DOM ranges.
+         item is { id, page, text, category, context_before,
+         context_after, anchor, created_at } — text + context, never
+         DOM ranges. Categories (migration 044): 'important' (yellow),
+         'to-read' (blue), 'lookback' (green); rows without one
+         default to 'important' on load.
        - when signed in, the same item is upserted to user_highlights
          (by client-generated uuid id, so two devices never collide);
          load() merges the server rows into the mirror and backfills
@@ -779,6 +782,10 @@
      keeps the highlight on this device but it is not synced — there is
      no sync queue in this pass. Never throws, never prompts. */
   var HL_KEY = "cy-highlights-v1";
+  var HL_CATEGORIES = ["important", "to-read", "lookback"];
+  function hlNormCategory(c) {
+    return HL_CATEGORIES.indexOf(c) !== -1 ? c : "important";
+  }
   var hlItemsMem = null; /* merged local + server items */
   var hlListeners = [];
   function hlUuid() {
@@ -801,7 +808,11 @@
       if (!raw) return { u: null, items: [] };
       var parsed = JSON.parse(raw);
       if (!parsed || !(parsed.items instanceof Array)) return { u: null, items: [] };
-      return { u: parsed.u || null, items: parsed.items.filter(hlValidItem) };
+      /* v1 rows carry no category; they default to Important. */
+      return { u: parsed.u || null, items: parsed.items.filter(hlValidItem).map(function (it) {
+        it.category = hlNormCategory(it.category);
+        return it;
+      }) };
     } catch (e) { return { u: null, items: [] }; }
   }
   function hlWriteMirror(u, items) {
@@ -823,6 +834,7 @@
       return c.from("user_highlights")
         .upsert({
           id: item.id, user_id: userId, page: item.page, text: item.text,
+          category: hlNormCategory(item.category),
           context_before: item.context_before || "",
           context_after: item.context_after || "",
           anchor: item.anchor || "", created_at: item.created_at || new Date().toISOString()
@@ -852,6 +864,7 @@
       if (!item.id || typeof item.id !== "string") item.id = hlUuid();
       if (!item.text || typeof item.text !== "string") return null;
       if (!item.page || typeof item.page !== "string") item.page = window.location.pathname || "";
+      item.category = hlNormCategory(item.category);
       item.context_before = item.context_before || "";
       item.context_after = item.context_after || "";
       item.anchor = item.anchor || "";
@@ -901,7 +914,11 @@
           return c.from("user_highlights").select("*")
             .eq("user_id", user.id).order("created_at", { ascending: false }).limit(1000)
             .then(function (r) {
-              var server = (!r.error && r.data) ? r.data.filter(hlValidItem) : [];
+              var server = (!r.error && r.data) ? r.data.filter(hlValidItem).map(function (row) {
+                /* Rows written before migration 044 carry no category. */
+                row.category = hlNormCategory(row.category);
+                return row;
+              }) : [];
               var byId = {};
               if (local.u && local.u !== user.id) {
                 /* Different signer: their server rows only. */
